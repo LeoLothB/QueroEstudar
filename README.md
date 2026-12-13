@@ -1,45 +1,154 @@
 # QueroEstudar
 
-Protótipo de uma plataforma para ajudar estudantes a organizar a rotina acadêmica. A interface usa um tema escuro com cores quentes e se adapta a telas menores.
+QueroEstudar é uma interface web para organização da rotina acadêmica. O projeto reúne calendário, grade de horários, disciplinas, navegação responsiva e lembretes em uma aplicação front-end estática, sem dependências ou etapa de compilação.
 
-## Páginas
+O projeto usa tema escuro, identidade visual em tons de laranja e uma interface adaptada para computador e dispositivos móveis.
 
-- **Entrar** (`index.html`): tela de login demonstrativa.
-- **Cadastro** (`cadastro.html`): formulário de criação de conta demonstrativo.
-- **Início** (`app/dashboard.html`): página principal com atalhos para as ferramentas.
-- **Calendário** (`app/calendario.html`): espaço reservado para eventos e compromissos.
-- **Horários** (`app/horarios.html`): espaço reservado para a grade de aulas.
-- **Anotações** (`app/anotacoes.html`): espaço reservado para notas de estudo.
-- **Biblioteca** (`app/biblioteca.html`): espaço reservado para materiais.
-- **Configurações** (`app/configuracoes.html`): página para preferências e saída para a tela de entrada.
+## Funcionalidades atuais
 
-O projeto ainda não tem back-end: os formulários não autenticam usuários e as páginas de estudo ainda não salvam dados.
+### Acesso
 
-## Como abrir
+- Tela de entrada com formulário de e-mail e senha.
+- Tela de cadastro com nome completo, e-mail e confirmação de senha.
+- Links de navegação entre entrada e cadastro.
+- Sair pela página de configurações.
 
-Não é necessário instalar dependências nem executar uma etapa de build. Abra `index.html` no navegador ou use a extensão **Live Server** do VS Code para servir o projeto localmente.
+Os formulários são apenas demonstrativos: não realizam autenticação nem enviam dados para um servidor.
 
-## Estrutura
+### Início
+
+- Visão geral da plataforma.
+- Atalhos para calendário, horários, anotações e biblioteca.
+- Aviso sobre o caráter visual/protótipo da aplicação.
+
+### Calendário
+
+- Visualização mensal e semanal.
+- Navegação entre meses, semanas e retorno ao dia atual.
+- Criação, edição e exclusão de eventos.
+- Título, horário opcional, cor e observações em cada evento.
+- Filtro de eventos por categorias.
+- Criação e gerenciamento de categorias.
+- Reordenação de categorias com arraste ou por botões.
+- Indicadores de eventos no calendário.
+- Eventos destacados por data na visualização semanal.
+- Navegação direta a uma data por meio do parâmetro `date` na URL.
+- Persistência no `localStorage` do navegador.
+
+### Horários de aula
+
+- Grade semanal com destaque do dia atual.
+- Linha indicadora da hora atual.
+- Cadastro, edição e exclusão de horários.
+- Cadastro, edição e exclusão de disciplinas.
+- Nome, professor, sala/local e cor para cada disciplina.
+- Configuração de dia da semana e horários de início e término.
+- Filtro dos dias exibidos na grade.
+- Atalhos para mostrar todos os dias, dias úteis ou apenas dias com aulas.
+- Resumo da carga horária semanal e da quantidade de aulas.
+- Opção para limpar todos os horários.
+- Persistência no `localStorage` do navegador.
+
+### Menu lateral e notificações
+
+- Menu lateral compartilhado pelas páginas internas.
+- Página ativa indicada na navegação.
+- Menu recolhível no computador.
+- Preferência de recolhimento persistida no navegador.
+- Menu em painel sobreposto em telas menores.
+- Fundo escuro de fechamento no modo móvel.
+- Fechamento do menu com o botão, o fundo ou a tecla `Escape`.
+- Notificações para eventos do calendário nos próximos sete dias.
+- Contador de notificações não lidas.
+- Ação para marcar todas as notificações como lidas.
+- Clique em uma notificação para abrir o calendário na data correspondente.
+
+### Configurações
+
+- Página dedicada às preferências da conta.
+- Área de saída com retorno imediato à tela de entrada.
+
+### Páginas em implementação
+
+- **Anotações**: estrutura preparada para notas e resumos das matérias.
+- **Biblioteca**: estrutura preparada para PDFs e apresentações.
+
+## Armazenamento local
+
+Como não existe back-end, os dados são armazenados exclusivamente no navegador. As principais chaves são:
+
+| Chave | Conteúdo |
+| --- | --- |
+| `queroestudar.calendar-events` | Eventos do calendário |
+| `queroestudar.calendar-categories` | Categorias e ordem das categorias |
+| `queroestudar.disciplines` | Disciplinas cadastradas |
+| `queroestudar.class-schedules` | Horários das aulas |
+| `queroestudar.schedule-visible-days` | Dias visíveis na grade semanal |
+| `queroestudar.sidebar-collapsed` | Estado recolhido do menu lateral |
+| `queroestudar.read-notifications` | IDs das notificações já lidas |
+
+Os dados permanecem no navegador que criou a informação e não são sincronizados entre dispositivos. Limpar os dados de armazenamento do site remove os registros.
+
+## Tecnologias
+
+- HTML5 sem frameworks.
+- CSS3, incluindo tema responsivo e estilos específicos das páginas internas.
+- JavaScript puro para calendário, grade de horários, menu e notificações.
+- `localStorage` para persistência local.
+- Elementos nativos como `<dialog>` para os formulários e confirmações.
+- SVG para ícones e marca da aplicação.
+
+Não há pacotes npm, processo de build, servidor próprio ou banco de dados configurados no projeto.
+
+## Estrutura do projeto
 
 ```text
 .
-├── index.html
-├── cadastro.html
-├── styles.css
-├── sidebar.js
+├── login.html                 # Tela de login
+├── cadastro.html              # Tela de cadastro
+├── styles.css                 # Estilos globais e responsivos
+├── sidebar.js                 # Menu, menu móvel e notificações
+├── README.md
+├── scripts/
+│   ├── login.js                # Comportamentos da tela de login
+│   └── cadastro.js             # Comportamentos do cadastro
 ├── assets/
 │   ├── icons/
-│   │   └── logo.svg
+│   │   └── logo.svg           # Identidade visual
 │   └── images/
+│       └── .gitkeep
 └── app/
-    ├── dashboard.html
-    ├── calendario.html
-    ├── horarios.html
-    ├── anotacoes.html
-    ├── biblioteca.html
-    └── configuracoes.html
+    ├── pages/
+    │   ├── dashboard.html     # Página inicial da área interna
+    │   ├── calendario.html    # Interface do calendário
+    │   ├── horarios.html      # Interface da grade semanal
+    │   ├── anotacoes.html     # Próxima funcionalidade
+    │   ├── biblioteca.html    # Próxima funcionalidade
+    │   └── configuracoes.html # Conta e saída
+    └── scripts/
+        ├── anotacoes.js       # Comportamentos das anotações
+        ├── biblioteca.js      # Comportamentos da biblioteca
+        ├── calendario.js      # Eventos, categorias e visualizações
+        ├── dashboard.js       # Comportamentos da página inicial
+        ├── horarios.js        # Disciplinas e horários
+        └── configuracoes.js   # Comportamentos das configurações
 ```
+
+## Como executar
+
+Não é necessário instalar dependências.
+
+1. Abra `login.html` diretamente no navegador.
+2. Na tela de entrada, use o botão **Entrar** para acessar a área interna.
+3. Também é possível iniciar pela área interna:
+   - `app/pages/dashboard.html`
+   - `app/pages/calendario.html`
+   - `app/pages/horarios.html`
+
+Para uma experiência semelhante a um servidor web, abra a pasta do projeto com a extensão **Live Server** do VS Code ou sirva o diretório por meio de um servidor estático.
 
 ## Navegação
 
-As páginas em `app/` compartilham a folha de estilos `styles.css` e o comportamento do menu lateral em `sidebar.js`. O menu pode ser recolhido no desktop e aberto como painel em telas menores. A preferência de recolhimento é guardada no armazenamento local do navegador.
+A área interna usa o mesmo menu lateral em todas as páginas. As preferências de interface são compartilhadas entre elas por meio do `localStorage`.
+
+No computador, o menu pode ser recolhido e a opção é lembrada pelo navegador. Em telas de até 700 px, o menu aparece como painel móvel e pode ser fechado pelo fundo, pelo botão ou pela tecla `Escape`.
