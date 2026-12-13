@@ -13,7 +13,7 @@ O projeto usa tema escuro, identidade visual em tons de laranja e uma interface 
 - Links de navegação entre entrada e cadastro.
 - Sair pela página de configurações.
 
-Os formulários são apenas demonstrativos: não realizam autenticação nem enviam dados para um servidor.
+Os formulários fazem validação e autenticação local no navegador. Os dados não são enviados para um servidor.
 
 ### Início
 
@@ -86,6 +86,9 @@ Como não existe back-end, os dados são armazenados exclusivamente no navegador
 | `queroestudar.schedule-visible-days` | Dias visíveis na grade semanal |
 | `queroestudar.sidebar-collapsed` | Estado recolhido do menu lateral |
 | `queroestudar.read-notifications` | IDs das notificações já lidas |
+| `queroestudar.users` | Usuários cadastrados pela tela de cadastro |
+| `queroestudar.logged-user` | Sessão ativa ou sessão lembrada |
+| `queroestudar.remembered-email` | E-mail lembrado pelo login |
 
 Os dados permanecem no navegador que criou a informação e não são sincronizados entre dispositivos. Limpar os dados de armazenamento do site remove os registros.
 

@@ -1,1 +1,8 @@
-// Comportamentos específicos das configurações serão adicionados aqui.
+const logoutLink = document.querySelector(".logout-link");
+
+if (logoutLink) {
+  logoutLink.addEventListener("click", () => {
+    sessionStorage.removeItem("queroestudar.logged-user");
+    localStorage.removeItem("queroestudar.logged-user");
+  });
+}
