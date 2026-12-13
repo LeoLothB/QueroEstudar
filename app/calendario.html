@@ -38,11 +38,153 @@
         <span class="app-topbar-title">Calendário</span>
       </header>
       <main class="app-main">
-        <h1>Calendário</h1>
-        <p>Organize provas, entregas de trabalhos e outros compromissos acadêmicos.</p>
-        <p class="page-notice">A visualização e o gerenciamento de eventos serão adicionados aqui.</p>
+        <div class="calendar-heading">
+          <div>
+            <h1>Calendário</h1>
+            <p>Organize provas, entregas de trabalhos e outros compromissos acadêmicos.</p>
+          </div>
+        </div>
+        <section class="calendar" aria-label="Calendário">
+          <div class="calendar-toolbar">
+            <div class="calendar-month-controls">
+              <button class="calendar-icon-button" id="previous-month" type="button" aria-label="Mês anterior" title="Mês anterior">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m15 18-6-6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <h2 id="calendar-month" aria-live="polite"></h2>
+              <button class="calendar-icon-button" id="next-month" type="button" aria-label="Próximo mês" title="Próximo mês">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 18 6-6-6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+            <div class="calendar-toolbar-actions">
+              <button class="calendar-category-filter-button calendar-categories-button" id="manage-categories" type="button" aria-haspopup="dialog">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m20.6 13.4-7.2 7.2a2 2 0 0 1-2.8 0L3 13V4a1 1 0 0 1 1-1h9l7.6 7.6a2 2 0 0 1 0 2.8Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.5" cy="7.5" r="1" stroke="currentColor" stroke-width="1.7"/></svg>
+                <span>Categorias</span>
+              </button>
+              <div class="calendar-category-filter" id="calendar-category-filter">
+                <button class="calendar-category-filter-button" id="toggle-category-filter" type="button" aria-expanded="false" aria-controls="category-filter-panel">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h16l-6.2 7.1v5.1l-3.6 1.8v-6.9L4 5Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span>Filtrar</span>
+                  <span class="calendar-category-filter-count" id="category-filter-count" hidden></span>
+                </button>
+                <div class="calendar-category-filter-panel" id="category-filter-panel" hidden>
+                  <p class="calendar-category-filter-title">Exibir eventos</p>
+                  <label class="category-option">
+                    <input id="category-filter-all" type="checkbox" checked>
+                    <span>Tudo</span>
+                  </label>
+                  <div class="calendar-category-filter-options" id="category-filter-options"></div>
+                  <p class="calendar-category-empty" id="category-filter-empty" hidden></p>
+                </div>
+              </div>
+              <div class="calendar-view-switch" role="group" aria-label="Visualização do calendário">
+                <button class="calendar-view-button" type="button" data-calendar-view="month" aria-pressed="true">Mês</button>
+                <button class="calendar-view-button" type="button" data-calendar-view="week" aria-pressed="false">Semana</button>
+              </div>
+              <button class="calendar-today-button" id="go-to-today" type="button">Hoje</button>
+            </div>
+          </div>
+          <div class="calendar-grid" id="calendar-grid" role="grid" aria-labelledby="calendar-month">
+            <div class="calendar-weekday" role="columnheader">Dom</div>
+            <div class="calendar-weekday" role="columnheader">Seg</div>
+            <div class="calendar-weekday" role="columnheader">Ter</div>
+            <div class="calendar-weekday" role="columnheader">Qua</div>
+            <div class="calendar-weekday" role="columnheader">Qui</div>
+            <div class="calendar-weekday" role="columnheader">Sex</div>
+            <div class="calendar-weekday" role="columnheader">Sáb</div>
+          </div>
+          <section class="calendar-week-view" id="calendar-week-view" aria-label="Agenda semanal" hidden>
+            <div class="calendar-week-grid-viewport" id="calendar-week-grid-viewport" tabindex="0" aria-label="Grade da semana com rolagem horizontal">
+              <div class="calendar-week-grid" id="calendar-week-grid" role="group" aria-label="Agenda semanal"></div>
+            </div>
+          </section>
+          <p class="calendar-status" id="calendar-status" role="status" hidden></p>
+        </section>
       </main>
     </div>
   </div>
+  <dialog class="event-dialog" id="event-dialog" aria-labelledby="selected-date-title">
+    <div class="event-dialog-header">
+      <div>
+        <p class="event-dialog-eyebrow">Seus compromissos</p>
+        <h2 id="selected-date-title"></h2>
+      </div>
+      <div class="event-dialog-actions">
+        <button class="calendar-add-button" id="show-event-form" type="button" aria-label="Adicionar evento" title="Adicionar evento">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+        <button class="calendar-icon-button event-dialog-close" id="close-event-dialog" type="button" aria-label="Fechar">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </div>
+    <form class="event-form" id="event-form" aria-labelledby="event-form-heading" hidden>
+      <h3 class="event-form-heading" id="event-form-heading"></h3>
+      <label for="event-title">Nome do evento</label>
+      <input id="event-title" name="title" type="text" maxlength="80" placeholder="Ex.: Prova de matemática" required>
+      <label for="event-time">Horário <span>(opcional)</span></label>
+      <input id="event-time" name="time" type="time">
+      <label for="event-color">Cor do evento</label>
+      <div class="event-color-controls">
+        <div class="event-color-presets" role="group" aria-label="Cores predefinidas">
+          <button class="event-color-swatch" type="button" data-event-color="#e8a45b" aria-label="Laranja" title="Laranja" aria-pressed="true" style="background-color: #e8a45b"></button>
+          <button class="event-color-swatch" type="button" data-event-color="#ef6c6c" aria-label="Vermelho" title="Vermelho" aria-pressed="false" style="background-color: #ef6c6c"></button>
+          <button class="event-color-swatch" type="button" data-event-color="#64b5f6" aria-label="Azul" title="Azul" aria-pressed="false" style="background-color: #64b5f6"></button>
+          <button class="event-color-swatch" type="button" data-event-color="#66bb6a" aria-label="Verde" title="Verde" aria-pressed="false" style="background-color: #66bb6a"></button>
+          <button class="event-color-swatch" type="button" data-event-color="#ab75d7" aria-label="Roxo" title="Roxo" aria-pressed="false" style="background-color: #ab75d7"></button>
+          <button class="event-color-swatch" type="button" data-event-color="#e879a5" aria-label="Rosa" title="Rosa" aria-pressed="false" style="background-color: #e879a5"></button>
+          <button class="event-color-swatch" type="button" data-event-color="#4db6ac" aria-label="Turquesa" title="Turquesa" aria-pressed="false" style="background-color: #4db6ac"></button>
+          <button class="event-color-swatch" type="button" data-event-color="#f5cd5c" aria-label="Amarelo" title="Amarelo" aria-pressed="false" style="background-color: #f5cd5c"></button>
+        </div>
+        <input id="event-color" name="color" type="color" value="#e8a45b" aria-label="Escolher outra cor">
+      </div>
+      <div class="event-category-section">
+        <div class="event-category-heading">
+          <span class="event-category-label">Categorias</span>
+          <button class="event-category-create-toggle" id="show-inline-category-form" type="button">Criar categoria</button>
+        </div>
+        <div class="event-category-options" id="event-category-options" role="group" aria-label="Categorias do evento"></div>
+        <p class="event-category-empty" id="event-category-empty">Nenhuma categoria criada.</p>
+        <div class="event-category-create" id="inline-category-form" hidden>
+          <label for="event-category-name">Nome da categoria</label>
+          <div class="category-inline-controls">
+            <input id="event-category-name" type="text" maxlength="40" autocomplete="off">
+            <button class="calendar-save-button" id="add-inline-category" type="button">Criar</button>
+          </div>
+          <p class="category-feedback" id="inline-category-feedback" role="status" hidden></p>
+        </div>
+      </div>
+      <label for="event-notes">Observações <span>(opcional)</span></label>
+      <textarea id="event-notes" name="notes" rows="3" maxlength="240" placeholder="Detalhes ou lembretes"></textarea>
+      <div class="event-form-actions">
+        <button class="calendar-cancel-button" id="cancel-event-form" type="button">Cancelar</button>
+        <button class="calendar-save-button" type="submit">Salvar evento</button>
+      </div>
+    </form>
+    <p class="event-empty-state" id="event-empty-state">Nenhum evento para este dia.</p>
+    <ul class="event-list" id="event-list"></ul>
+  </dialog>
+  <dialog class="event-dialog" id="category-manager-dialog" aria-labelledby="category-manager-title">
+    <div class="event-dialog-header">
+      <div>
+        <p class="event-dialog-eyebrow">Organização</p>
+        <h2 id="category-manager-title">Gerenciar categorias</h2>
+      </div>
+      <button class="calendar-icon-button event-dialog-close" id="close-category-manager" type="button" aria-label="Fechar">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <form class="event-form category-manager-form" id="category-manager-form">
+      <label for="category-manager-name">Nova categoria</label>
+      <div class="category-manager-create-row">
+        <input id="category-manager-name" type="text" maxlength="40" autocomplete="off" required>
+        <button class="calendar-save-button" type="submit">Criar</button>
+      </div>
+      <p class="category-feedback" id="category-manager-feedback" role="status" hidden></p>
+    </form>
+    <p class="category-manager-empty" id="category-manager-empty">Nenhuma categoria criada.</p>
+    <p class="category-manager-hint" id="category-manager-hint" hidden>Arraste pelo ícone ou use as setas para mudar a ordem.</p>
+    <ul class="category-manager-list" id="category-manager-list"></ul>
+  </dialog>
+  <script src="calendario.js"></script>
 </body>
 </html>
