@@ -12,11 +12,261 @@
     const mobileToggle = document.querySelector(".sidebar-toggle--mobile");
     const sidebarBackdrop = document.querySelector(".sidebar-backdrop");
     const startsCollapsed = document.documentElement.classList.contains("sidebar-collapsed");
+    const notificationsKey = "queroestudar.read-notifications";
 
     document.documentElement.classList.remove("sidebar-collapsed");
 
     if (!appSidebar || sidebarToggles.length === 0 || !mobileToggle || !sidebarBackdrop) {
       return;
+    }
+
+    const calendarEventsKey = "queroestudar.calendar-events";
+
+    const parseCalendarDate = (dateKey) => {
+      const [year, month, day] = dateKey.split("-").map(Number);
+      return new Date(year, month - 1, day);
+    };
+
+    let notifications = [];
+
+    const buildDeadlineNotifications = () => {
+      let events = [];
+      try {
+        const storedEvents = JSON.parse(localStorage.getItem(calendarEventsKey) || "[]");
+        events = Array.isArray(storedEvents) ? storedEvents : [];
+      } catch {
+        events = [];
+      }
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const lastDay = new Date(today);
+      lastDay.setDate(lastDay.getDate() + 7);
+
+      const eventsByDate = new Map();
+      events.forEach((event) => {
+        if (!event || typeof event.id !== "string" ||
+            typeof event.date !== "string" || typeof event.title !== "string") {
+          return;
+        }
+        const eventDate = parseCalendarDate(event.date);
+        if (Number.isNaN(eventDate.getTime()) || eventDate < today || eventDate > lastDay) {
+          return;
+        }
+        if (!eventsByDate.has(event.date)) {
+          eventsByDate.set(event.date, []);
+        }
+        eventsByDate.get(event.date).push(event);
+      });
+
+      notifications = Array.from(eventsByDate.entries())
+        .sort(([firstDate], [secondDate]) => firstDate.localeCompare(secondDate))
+        .map(([dateKey, dayEvents]) => {
+          const eventDate = parseCalendarDate(dateKey);
+          const dayDifference = Math.round((eventDate - today) / 86400000);
+          const formattedDate = new Intl.DateTimeFormat("pt-BR", {
+            weekday: "long",
+            day: "numeric",
+            month: "long"
+          }).format(eventDate);
+          const eventCount = dayEvents.length;
+          const eventNames = dayEvents
+            .sort((first, second) => (first.time || "").localeCompare(second.time || ""))
+            .map((event) => event.time ? `${event.title} - ${event.time}` : event.title);
+
+          return {
+            id: `deadline-${dateKey}`,
+            dateKey,
+            title: dayDifference === 0
+              ? (eventCount === 1 ? "Prazo para hoje" : `${eventCount} prazos para hoje`)
+              : dayDifference === 1
+                ? (eventCount === 1 ? "Prazo amanhã" : `${eventCount} prazos amanhã`)
+                : (eventCount === 1
+                  ? "Prazo próximo"
+                  : `${eventCount} prazos em ${formattedDate}`),
+            text: eventCount <= 3
+              ? eventNames.join(", ")
+              : `${eventNames.slice(0, 3).join(", ")} +${eventCount - 3} outros`,
+            time: dayDifference === 0
+              ? "Hoje"
+              : dayDifference === 1
+                ? "Amanhã"
+                : formattedDate.charAt(0).toLocaleUpperCase("pt-BR") + formattedDate.slice(1)
+          };
+        });
+    };
+
+    buildDeadlineNotifications();
+
+    let readNotifications = [];
+    try {
+      readNotifications = JSON.parse(localStorage.getItem(notificationsKey) || "[]");
+    } catch {
+      readNotifications = [];
+    }
+
+    const sidebarFooter = appSidebar.querySelector(".sidebar-footer");
+    if (sidebarFooter) {
+      const notificationArea = document.createElement("div");
+      notificationArea.className = "notification-area";
+      notificationArea.innerHTML = `
+        <button class="notification-trigger" type="button" aria-label="Abrir notificações" aria-expanded="false" title="Notificações">
+          <span class="notification-bell" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M18 8.75a6 6 0 0 0-12 0c0 7-3 7-3 8.75h18c0-1.75-3-1.75-3-8.75Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M9.5 20h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+            <span class="notification-badge"></span>
+          </span>
+          <span class="notification-label">Notificações</span>
+        </button>
+        <section class="notification-panel" aria-label="Notificações" hidden>
+          <div class="notification-panel-header">
+            <h2>Notificações</h2>
+            <button class="notification-read-all" type="button">Marcar todas como lidas</button>
+          </div>
+          <div class="notification-list"></div>
+        </section>
+      `;
+      sidebarFooter.before(notificationArea);
+
+      const trigger = notificationArea.querySelector(".notification-trigger");
+      const panel = notificationArea.querySelector(".notification-panel");
+      const badge = notificationArea.querySelector(".notification-badge");
+      const list = notificationArea.querySelector(".notification-list");
+      const readAllButton = notificationArea.querySelector(".notification-read-all");
+
+      const unreadNotifications = () =>
+        notifications.filter((notification) => !readNotifications.includes(notification.id));
+
+      const positionPanel = () => {
+        const rect = trigger.getBoundingClientRect();
+        const sidebarRect = appSidebar.getBoundingClientRect();
+        if (mobileViewport.matches) {
+          panel.style.left = "12px";
+          panel.style.right = "12px";
+          panel.style.bottom = "76px";
+        } else {
+          panel.style.left = `${sidebarRect.right + 10}px`;
+          panel.style.right = "auto";
+          panel.style.bottom = `${Math.max(12, window.innerHeight - rect.bottom)}px`;
+        }
+      };
+
+      const renderNotifications = () => {
+        const unread = unreadNotifications();
+        badge.textContent = unread.length > 99 ? "99+" : String(unread.length);
+        badge.hidden = unread.length === 0;
+        trigger.setAttribute(
+          "aria-label",
+          unread.length
+            ? `Abrir notificações, ${unread.length} não lidas`
+            : "Abrir notificações"
+        );
+        readAllButton.disabled = unread.length === 0;
+
+        list.replaceChildren();
+        if (notifications.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "notification-empty";
+          empty.textContent = "Nenhum prazo nos próximos 7 dias.";
+          list.appendChild(empty);
+        }
+        notifications.forEach((notification) => {
+          const isUnread = !readNotifications.includes(notification.id);
+          const item = document.createElement("article");
+          item.className = `notification-item${isUnread ? " notification-item--unread" : ""}`;
+          item.tabIndex = 0;
+          item.setAttribute("role", "link");
+          item.setAttribute("aria-label", `${notification.title}. Abrir no calendário`);
+          const status = document.createElement("span");
+          status.className = "notification-status";
+          status.setAttribute("aria-hidden", "true");
+          const copy = document.createElement("div");
+          copy.className = "notification-copy";
+          const heading = document.createElement("h3");
+          heading.textContent = notification.title;
+          const description = document.createElement("p");
+          description.textContent = notification.text;
+          const time = document.createElement("time");
+          time.textContent = notification.time;
+          copy.append(heading, description, time);
+          item.append(status, copy);
+
+          const openCalendarDeadline = () => {
+            if (!readNotifications.includes(notification.id)) {
+              readNotifications.push(notification.id);
+              localStorage.setItem(notificationsKey, JSON.stringify(readNotifications));
+              renderNotifications();
+            }
+            window.location.href =
+              `calendario.html?view=month&date=${encodeURIComponent(notification.dateKey)}`;
+          };
+
+          item.addEventListener("click", openCalendarDeadline);
+          item.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              openCalendarDeadline();
+            }
+          });
+          list.appendChild(item);
+        });
+      };
+
+      const closePanel = () => {
+        panel.hidden = true;
+        trigger.setAttribute("aria-expanded", "false");
+      };
+
+      trigger.addEventListener("click", () => {
+        const willOpen = panel.hidden;
+        panel.hidden = !willOpen;
+        trigger.setAttribute("aria-expanded", String(willOpen));
+        if (willOpen) {
+          positionPanel();
+          readAllButton.focus();
+        }
+      });
+
+      readAllButton.addEventListener("click", () => {
+        readNotifications = notifications.map((notification) => notification.id);
+        localStorage.setItem(notificationsKey, JSON.stringify(readNotifications));
+        renderNotifications();
+      });
+
+      document.addEventListener("click", (event) => {
+        if (!panel.hidden && !notificationArea.contains(event.target)) {
+          closePanel();
+        }
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !panel.hidden) {
+          closePanel();
+          trigger.focus();
+        }
+      });
+
+      window.addEventListener("resize", () => {
+        if (!panel.hidden) {
+          positionPanel();
+        }
+      });
+
+      window.addEventListener("storage", (event) => {
+        if (event.key === calendarEventsKey) {
+          buildDeadlineNotifications();
+          renderNotifications();
+        }
+      });
+
+      window.addEventListener("calendar-events-changed", () => {
+        buildDeadlineNotifications();
+        renderNotifications();
+      });
+
+      renderNotifications();
     }
 
     if (!mobileViewport.matches && startsCollapsed) {

@@ -46,6 +46,9 @@
   const emptyState = document.querySelector("#event-empty-state");
   const status = document.querySelector("#calendar-status");
   const today = new Date();
+  const calendarQuery = new URLSearchParams(window.location.search);
+  const requestedDeadlineDate = calendarQuery.get("date");
+  const requestedView = calendarQuery.get("view");
   let displayedMonth = new Date(today.getFullYear(), today.getMonth(), 1);
   let displayedWeekStart = getWeekStart(today);
   let calendarView = "month";
@@ -98,6 +101,7 @@
   function saveEvents() {
     try {
       localStorage.setItem(storageKey, JSON.stringify(events));
+      window.dispatchEvent(new CustomEvent("calendar-events-changed"));
       status.hidden = true;
       status.textContent = "";
       return true;
@@ -701,6 +705,9 @@
     if (key === dateKey(new Date())) {
       day.classList.add("is-today");
     }
+    if (requestedDeadlineDate && key === requestedDeadlineDate) {
+      day.classList.add("is-notification-target");
+    }
 
     const heading = document.createElement("button");
     heading.className = "calendar-week-day-heading";
@@ -1228,6 +1235,25 @@
     renderCurrentView();
   });
 
-  renderCategoryFilter();
-  renderCurrentView();
+  if (requestedView === "month" && requestedDeadlineDate) {
+    const targetDate = parseDate(requestedDeadlineDate);
+    if (!Number.isNaN(targetDate.getTime())) {
+      calendarView = "month";
+      displayedWeekStart = getWeekStart(targetDate);
+      displayedMonth = new Date(
+        targetDate.getFullYear(),
+        targetDate.getMonth(),
+        1
+      );
+      renderCategoryFilter();
+      renderCurrentView();
+      requestAnimationFrame(() => openDate(targetDate));
+    } else {
+      renderCategoryFilter();
+      renderCurrentView();
+    }
+  } else {
+    renderCategoryFilter();
+    renderCurrentView();
+  }
 })();
