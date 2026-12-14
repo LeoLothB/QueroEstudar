@@ -1,6 +1,6 @@
 # QueroEstudar
 
-QueroEstudar é uma interface web para organização da rotina acadêmica. O projeto reúne calendário, grade de horários, disciplinas, navegação responsiva e lembretes em uma aplicação front-end estática, sem dependências ou etapa de compilação.
+QueroEstudar é uma aplicação web para organização da rotina acadêmica. O front-end reúne calendário, grade de horários, disciplinas, anotações e materiais; a API Node.js/Express oferece cadastro e login com persistência no PostgreSQL.
 
 O projeto usa tema escuro, identidade visual em tons de laranja e uma interface adaptada para computador e dispositivos móveis.
 
@@ -13,7 +13,7 @@ O projeto usa tema escuro, identidade visual em tons de laranja e uma interface 
 - Links de navegação entre entrada e cadastro.
 - Sair pela página de configurações.
 
-Os formulários fazem validação e autenticação local no navegador. Os dados não são enviados para um servidor.
+As telas de cadastro e login ainda usam `localStorage`; a API PostgreSQL já está preparada, mas o front-end ainda precisa ser conectado a esses endpoints.
 
 ### Início
 
@@ -106,7 +106,7 @@ O editor funciona como um bloco de notas de celular: a mesma página aceita text
 
 ## Armazenamento local
 
-Como não existe back-end, os dados são armazenados exclusivamente no navegador. As principais chaves são:
+As páginas de calendário, horários, anotações e preferências ainda persistem no navegador. O cadastro e login também continuam usando armazenamento local até a integração do front-end com a API. As principais chaves são:
 
 | Chave | Conteúdo |
 | --- | --- |
@@ -127,16 +127,19 @@ Como não existe back-end, os dados são armazenados exclusivamente no navegador
 
 Os dados permanecem no navegador que criou a informação e não são sincronizados entre dispositivos. Limpar os dados de armazenamento do site remove os registros.
 
+O esquema PostgreSQL está em `banco.sql`. A API de autenticação consulta esse banco; os demais módulos do front-end ainda não foram migrados para persistência remota.
+
 ## Tecnologias
 
 - HTML5 sem frameworks.
 - CSS3, incluindo tema responsivo e estilos específicos das páginas internas.
 - JavaScript puro para calendário, grade de horários, menu e notificações.
-- `localStorage` para persistência local.
+- Node.js, Express e `pg` para a API e acesso ao PostgreSQL.
+- `localStorage` e IndexedDB para os módulos do front-end ainda não ligados à API.
 - Elementos nativos como `<dialog>` para os formulários e confirmações.
 - SVG para ícones e marca da aplicação.
 
-Não há gerenciador de pacotes ou processo de build configurados. O PDF.js é incluído como arquivos estáticos em `assets/pdfjs/`, acompanhado pela licença Apache 2.0. O projeto não possui servidor próprio ou banco de dados.
+O front-end não requer processo de build. As dependências da API são gerenciadas pelo npm. O PDF.js é incluído como arquivos estáticos em `assets/pdfjs/`, acompanhado pela licença Apache 2.0.
 
 ## Estrutura do projeto
 
@@ -147,6 +150,13 @@ Não há gerenciador de pacotes ou processo de build configurados. O PDF.js é i
 ├── styles.css                 # Estilos globais e responsivos
 ├── sidebar.js                 # Menu, menu móvel e notificações
 ├── README.md
+├── banco.sql                  # Esquema PostgreSQL
+├── package.json               # Dependências e comandos da API
+├── backend/
+│   └── routes/
+│       ├── server.js          # API de cadastro, login e saúde
+│       ├── db.js              # Pool de conexões PostgreSQL
+│       └── .env.example       # Modelo de configuração local
 ├── scripts/
 │   ├── login.js                # Comportamentos da tela de login
 │   └── cadastro.js             # Comportamentos do cadastro
@@ -179,7 +189,7 @@ Não há gerenciador de pacotes ou processo de build configurados. O PDF.js é i
 
 ## Como executar
 
-Não é necessário instalar dependências.
+### Front-end
 
 1. Abra `login.html` diretamente no navegador.
 2. Na tela de entrada, use o botão **Entrar** para acessar a área interna.
@@ -189,6 +199,22 @@ Não é necessário instalar dependências.
    - `app/pages/horarios.html`
 
 Para uma experiência semelhante a um servidor web, abra a pasta do projeto com a extensão **Live Server** do VS Code ou sirva o diretório por meio de um servidor estático.
+
+### API e PostgreSQL
+
+1. Instale e inicie o PostgreSQL.
+2. No pgAdmin, crie o banco `queroestudar`, conecte-se a ele, abra o Query Tool e execute `banco.sql`.
+3. Configure `backend/routes/.env` com os dados do PostgreSQL. Use `backend/routes/.env.example` como referência; a porta padrão do PostgreSQL é `5432`.
+4. Na raiz do projeto, instale as dependências e inicie a API:
+
+   ```powershell
+   npm install
+   npm start
+   ```
+
+5. Verifique a conexão em `http://localhost:3000/api/health`.
+
+As rotas de cadastro e login da API ficam em `/api/auth/cadastro` e `/api/auth/login`. As telas ainda precisam ser alteradas para chamar essas rotas; atualmente continuam usando armazenamento local.
 
 ## Navegação
 
