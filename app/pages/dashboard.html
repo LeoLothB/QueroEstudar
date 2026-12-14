@@ -56,29 +56,83 @@
         </button>
         <span class="app-topbar-title">Início</span>
       </header>
-      <main class="app-main">
-        <p class="eyebrow">Seu espaço de estudos</p>
-        <h1>Organize sua rotina acadêmica.</h1>
-        <p>Acesse suas ferramentas de estudo pelos atalhos abaixo.</p>
-        <div class="app-grid">
-          <a class="app-card" href="calendario.html">
-            <h2>Calendário</h2>
-            <p>Consulte provas, entregas e outros compromissos.</p>
-          </a>
-          <a class="app-card" href="horarios.html">
-            <h2>Horários de aula</h2>
-            <p>Organize sua grade semanal de disciplinas.</p>
-          </a>
-          <a class="app-card" href="anotacoes.html">
-            <h2>Anotações</h2>
-            <p>Reúna notas e resumos das matérias.</p>
-          </a>
-          <a class="app-card" href="biblioteca.html">
-            <h2>Biblioteca</h2>
-            <p>Acesse seus materiais de estudo.</p>
-          </a>
+      <main class="app-main dashboard-main">
+        <header class="dashboard-heading">
+          <div>
+            <p class="eyebrow">Seu espaço de estudos</p>
+            <h1 id="dashboard-greeting">Sua rotina em um só lugar.</h1>
+            <p id="dashboard-date"></p>
+          </div>
+        </header>
+
+        <div class="dashboard-overview">
+          <section class="dashboard-panel dashboard-events-panel" aria-labelledby="dashboard-events-title">
+            <header class="dashboard-section-heading">
+              <div>
+                <p class="dashboard-eyebrow">AGENDA</p>
+                <h2 id="dashboard-events-title">Próximos eventos</h2>
+              </div>
+              <a class="dashboard-text-link" href="calendario.html">Ver calendário</a>
+            </header>
+            <div class="dashboard-event-list" id="dashboard-events"></div>
+            <p class="dashboard-empty" id="dashboard-events-empty" hidden>Nenhum evento próximo. Seus compromissos adicionados ao calendário aparecem aqui.</p>
+          </section>
+
+          <div class="dashboard-side">
+            <a class="dashboard-panel dashboard-calendar-preview" id="dashboard-calendar-link" href="calendario.html" aria-label="Abrir o calendário de hoje">
+              <header class="dashboard-section-heading">
+                <div>
+                  <p class="dashboard-eyebrow">CALENDÁRIO</p>
+                  <h2 id="dashboard-month"></h2>
+                </div>
+                <span class="dashboard-text-link">Abrir <span aria-hidden="true">→</span></span>
+              </header>
+              <div class="dashboard-mini-weekdays" aria-hidden="true">
+                <span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span>
+              </div>
+              <div class="dashboard-mini-calendar" id="dashboard-mini-calendar" aria-hidden="true"></div>
+            </a>
+
+            <section class="dashboard-panel dashboard-today-panel" aria-labelledby="dashboard-today-title">
+              <header class="dashboard-section-heading">
+                <div>
+                  <p class="dashboard-eyebrow">SUA ROTINA</p>
+                  <h2 id="dashboard-today-title">Horários de hoje</h2>
+                </div>
+                <a class="dashboard-text-link" href="horarios.html">Ver grade</a>
+              </header>
+              <p class="dashboard-today-date" id="dashboard-today-date"></p>
+              <div class="dashboard-today-list" id="dashboard-today-schedule"></div>
+              <p class="dashboard-empty" id="dashboard-today-empty" hidden>Nenhuma aula programada para hoje.</p>
+            </section>
+          </div>
         </div>
-        <p class="page-notice">Esta estrutura é apenas a camada visual; os dados e a autenticação ainda não estão conectados.</p>
+
+        <section class="dashboard-shelf" aria-labelledby="dashboard-notes-title">
+          <header class="dashboard-section-heading">
+            <div>
+              <p class="dashboard-eyebrow">SEU CONTEÚDO</p>
+              <h2 id="dashboard-notes-title">Anotações recentes</h2>
+            </div>
+            <a class="dashboard-text-link" href="anotacoes.html">Ver todas</a>
+          </header>
+          <div class="dashboard-shelf-track" id="dashboard-notes" tabindex="0" aria-label="Anotações recentes. Role horizontalmente para ver mais."></div>
+          <p class="dashboard-empty dashboard-shelf-empty" id="dashboard-notes-empty" hidden>Suas anotações recentes aparecerão aqui. <a href="anotacoes.html">Criar uma anotação</a>.</p>
+        </section>
+
+        <section class="dashboard-shelf" aria-labelledby="dashboard-library-title">
+          <header class="dashboard-section-heading">
+            <div>
+              <p class="dashboard-eyebrow">MATERIAIS DE ESTUDO</p>
+              <h2 id="dashboard-library-title">Biblioteca recente</h2>
+            </div>
+            <a class="dashboard-text-link" href="biblioteca.html">Ver biblioteca</a>
+          </header>
+          <div class="dashboard-shelf-track" id="dashboard-library" tabindex="0" aria-label="Materiais recentes. Role horizontalmente para ver mais."></div>
+          <p class="dashboard-empty dashboard-shelf-empty" id="dashboard-library-empty" hidden>Seus materiais recentes aparecerão aqui. <a href="biblioteca.html">Adicionar um arquivo</a>.</p>
+        </section>
+
+        <p class="schedule-status dashboard-status" id="dashboard-status" role="status" aria-live="polite" hidden></p>
       </main>
     </div>
   </div>

@@ -17,9 +17,9 @@ Os formulários fazem validação e autenticação local no navegador. Os dados 
 
 ### Início
 
-- Visão geral da plataforma.
-- Atalhos para calendário, horários, anotações e biblioteca.
-- Aviso sobre o caráter visual/protótipo da aplicação.
+- Próximos eventos do calendário e mini calendário mensal com o dia atual destacado.
+- Horários de aula do dia atual.
+- Prateleiras horizontais com anotações e materiais adicionados recentemente.
 
 ### Calendário
 
@@ -97,9 +97,11 @@ O editor funciona como um bloco de notas de celular: a mesma página aceita text
 - Página dedicada às preferências da conta.
 - Área de saída com retorno imediato à tela de entrada.
 
-### Páginas em implementação
+### Biblioteca
 
-- **Biblioteca**: estrutura preparada para PDFs e apresentações.
+- Upload de PDFs e apresentações, com limite por arquivo e de armazenamento, busca e filtros por disciplina.
+- Os PDFs têm miniaturas da primeira página geradas localmente com PDF.js; os arquivos PPTX usam uma capa identificada pelo tipo e podem ser baixados para abrir em um aplicativo compatível.
+- Os arquivos da biblioteca ficam no IndexedDB do navegador (`queroestudar.library`). A geração das miniaturas não envia o conteúdo a serviços externos.
 
 ## Armazenamento local
 
@@ -133,7 +135,7 @@ Os dados permanecem no navegador que criou a informação e não são sincroniza
 - Elementos nativos como `<dialog>` para os formulários e confirmações.
 - SVG para ícones e marca da aplicação.
 
-Não há pacotes npm, processo de build, servidor próprio ou banco de dados configurados no projeto.
+Não há gerenciador de pacotes ou processo de build configurados. O PDF.js é incluído como arquivos estáticos em `assets/pdfjs/`, acompanhado pela licença Apache 2.0. O projeto não possui servidor próprio ou banco de dados.
 
 ## Estrutura do projeto
 
@@ -150,6 +152,10 @@ Não há pacotes npm, processo de build, servidor próprio ou banco de dados con
 ├── assets/
 │   ├── icons/
 │   │   └── logo.svg           # Identidade visual
+│   ├── pdfjs/                 # Renderizador local de prévias PDF
+│   │   ├── pdf.min.js
+│   │   ├── pdf.worker.min.js
+│   │   └── LICENSE
 │   └── images/
 │       └── .gitkeep
 └── app/
@@ -158,7 +164,7 @@ Não há pacotes npm, processo de build, servidor próprio ou banco de dados con
     │   ├── calendario.html    # Interface do calendário
     │   ├── horarios.html      # Interface da grade semanal
     │   ├── anotacoes.html     # Notas, busca e filtros
-    │   ├── biblioteca.html    # Próxima funcionalidade
+    │   ├── biblioteca.html    # Biblioteca de arquivos
     │   └── configuracoes.html # Conta e saída
     └── scripts/
         ├── anotacoes.js       # Notas, busca, filtros e editor

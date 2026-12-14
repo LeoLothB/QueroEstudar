@@ -13,6 +13,7 @@
     const sidebarBackdrop = document.querySelector(".sidebar-backdrop");
     const startsCollapsed = document.documentElement.classList.contains("sidebar-collapsed");
     const notificationsKey = "queroestudar.read-notifications";
+    const libraryNotificationsKey = "queroestudar.library-notifications";
 
     document.documentElement.classList.remove("sidebar-collapsed");
 
@@ -28,6 +29,7 @@
     };
 
     let notifications = [];
+    let deadlineNotifications = [];
 
     const buildDeadlineNotifications = () => {
       let events = [];
@@ -59,7 +61,7 @@
         eventsByDate.get(event.date).push(event);
       });
 
-      notifications = Array.from(eventsByDate.entries())
+      deadlineNotifications = Array.from(eventsByDate.entries())
         .sort(([firstDate], [secondDate]) => firstDate.localeCompare(secondDate))
         .map(([dateKey, dayEvents]) => {
           const eventDate = parseCalendarDate(dateKey);
@@ -97,6 +99,44 @@
     };
 
     buildDeadlineNotifications();
+
+    const buildLibraryNotifications = () => {
+      let savedNotifications = [];
+      try {
+        const saved = JSON.parse(localStorage.getItem(libraryNotificationsKey) || "[]");
+        savedNotifications = Array.isArray(saved) ? saved : [];
+      } catch {
+        savedNotifications = [];
+      }
+
+      return savedNotifications
+        .filter((item) =>
+          item &&
+          typeof item.id === "string" &&
+          typeof item.title === "string" &&
+          typeof item.addedAt === "string"
+        )
+        .map((item) => {
+          const date = new Date(item.addedAt);
+          return {
+            id: `library-${item.id}`,
+            title: "Arquivo adicionado à biblioteca",
+            text: item.discipline ? `${item.title} · ${item.discipline}` : item.title,
+            time: Number.isNaN(date.getTime())
+              ? "Adicionado recentemente"
+              : new Intl.DateTimeFormat("pt-BR", {
+                day: "numeric",
+                month: "short",
+                hour: "2-digit",
+                minute: "2-digit"
+              }).format(date),
+            href: `biblioteca.html?material=${encodeURIComponent(item.id)}`
+          };
+        })
+        .reverse();
+    };
+
+    notifications = [...deadlineNotifications, ...buildLibraryNotifications()];
 
     let readNotifications = [];
     try {
@@ -169,7 +209,7 @@
         if (notifications.length === 0) {
           const empty = document.createElement("p");
           empty.className = "notification-empty";
-          empty.textContent = "Nenhum prazo nos próximos 7 dias.";
+          empty.textContent = "Nenhuma notificação no momento.";
           list.appendChild(empty);
         }
         notifications.forEach((notification) => {
@@ -178,7 +218,12 @@
           item.className = `notification-item${isUnread ? " notification-item--unread" : ""}`;
           item.tabIndex = 0;
           item.setAttribute("role", "link");
-          item.setAttribute("aria-label", `${notification.title}. Abrir no calendário`);
+          item.setAttribute(
+            "aria-label",
+            notification.href
+              ? `${notification.title}: ${notification.text}. Abrir na biblioteca`
+              : `${notification.title}. Abrir no calendário`
+          );
           const status = document.createElement("span");
           status.className = "notification-status";
           status.setAttribute("aria-hidden", "true");
@@ -193,21 +238,25 @@
           copy.append(heading, description, time);
           item.append(status, copy);
 
-          const openCalendarDeadline = () => {
+          const openNotification = () => {
             if (!readNotifications.includes(notification.id)) {
               readNotifications.push(notification.id);
               localStorage.setItem(notificationsKey, JSON.stringify(readNotifications));
               renderNotifications();
             }
+            if (notification.href) {
+              window.location.href = notification.href;
+              return;
+            }
             window.location.href =
               `calendario.html?view=month&date=${encodeURIComponent(notification.dateKey)}`;
           };
 
-          item.addEventListener("click", openCalendarDeadline);
+          item.addEventListener("click", openNotification);
           item.addEventListener("keydown", (event) => {
             if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();
-              openCalendarDeadline();
+              openNotification();
             }
           });
           list.appendChild(item);
@@ -217,6 +266,12 @@
       const closePanel = () => {
         panel.hidden = true;
         trigger.setAttribute("aria-expanded", "false");
+      };
+
+      const refreshNotifications = () => {
+        buildDeadlineNotifications();
+        notifications = [...deadlineNotifications, ...buildLibraryNotifications()];
+        renderNotifications();
       };
 
       trigger.addEventListener("click", () => {
@@ -255,16 +310,13 @@
       });
 
       window.addEventListener("storage", (event) => {
-        if (event.key === calendarEventsKey) {
-          buildDeadlineNotifications();
-          renderNotifications();
+        if (event.key === calendarEventsKey || event.key === libraryNotificationsKey) {
+          refreshNotifications();
         }
       });
 
-      window.addEventListener("calendar-events-changed", () => {
-        buildDeadlineNotifications();
-        renderNotifications();
-      });
+      window.addEventListener("calendar-events-changed", refreshNotifications);
+      window.addEventListener("library-material-added", refreshNotifications);
 
       renderNotifications();
     }

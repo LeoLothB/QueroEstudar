@@ -7,6 +7,7 @@
   <title>Biblioteca · QueroEstudar</title>
   <script src="../../sidebar.js"></script>
   <link rel="stylesheet" href="../../styles.css">
+  <script src="../../assets/pdfjs/pdf.min.js" defer></script>
   <script src="../scripts/biblioteca.js" defer></script>
 </head>
 <body>
@@ -39,11 +40,132 @@
         <span class="app-topbar-title">Biblioteca</span>
       </header>
       <main class="app-main">
-        <h1>Biblioteca de materiais</h1>
-        <p>Reúna PDFs e apresentações para encontrar seus materiais de estudo com facilidade.</p>
-        <p class="page-notice">A biblioteca de arquivos será adicionada aqui.</p>
+        <div class="schedule-heading">
+          <div>
+            <h1>Biblioteca de materiais</h1>
+            <p>Reúna PDFs e apresentações para encontrar seus materiais de estudo com facilidade.</p>
+          </div>
+          <div class="schedule-heading-actions">
+            <button class="schedule-add-button" id="upload-material" type="button">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Fazer upload de material</span>
+            </button>
+          </div>
+        </div>
+
+        <section class="library-storage" aria-label="Espaço da biblioteca">
+          <div class="library-storage-copy">
+            <strong>Espaço utilizado</strong>
+            <span id="library-storage-label">Calculando armazenamento…</span>
+          </div>
+          <progress id="library-storage-progress" max="100" value="0" aria-label="Espaço utilizado na biblioteca"></progress>
+        </section>
+
+        <section class="notes-toolbar library-toolbar" aria-label="Busca de materiais">
+          <div class="notes-search">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <input id="library-search" type="search" placeholder="Buscar por arquivo ou disciplina" autocomplete="off" aria-label="Buscar materiais">
+          </div>
+        </section>
+        <div class="notes-filters" id="library-filters" role="group" aria-label="Filtrar por disciplina"></div>
+        <p class="notes-hint" id="library-hint" hidden>
+          Você ainda não cadastrou disciplinas. Cadastre-as em <a href="horarios.html">Horários de aula</a> para organizar os materiais por matéria.
+        </p>
+
+        <p class="notes-count" id="library-count" role="status" aria-live="polite"></p>
+        <section class="library-grid" id="library-grid" aria-label="Lista de materiais"></section>
+        <div class="notes-empty" id="library-empty" hidden>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7.25A2.25 2.25 0 0 1 6.25 5h4l2 2h5.5A2.25 2.25 0 0 1 20 9.25v8.5A2.25 2.25 0 0 1 17.75 20h-11A2.25 2.25 0 0 1 4.5 17.75L4 7.25Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          <h2 id="library-empty-title">Sua biblioteca está vazia</h2>
+          <p id="library-empty-text">Adicione um PDF ou uma apresentação para acessar seus materiais por aqui.</p>
+          <div class="notes-empty-actions">
+            <button class="schedule-add-button" id="library-empty-upload" type="button">Adicionar material</button>
+          </div>
+        </div>
+        <p class="schedule-status" id="library-status" role="status" aria-live="polite" hidden></p>
       </main>
     </div>
   </div>
+  <dialog class="event-dialog library-dialog" id="upload-dialog" aria-labelledby="upload-dialog-title">
+    <form class="library-form" id="upload-form" novalidate>
+      <div class="event-dialog-header">
+        <div>
+          <p class="event-dialog-eyebrow">Biblioteca de materiais</p>
+          <h2 id="upload-dialog-title">Adicionar material</h2>
+        </div>
+        <button class="calendar-icon-button event-dialog-close" id="close-upload-dialog" type="button" aria-label="Fechar" title="Fechar">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <label class="library-field">
+        <span>Arquivo <small>PDF ou PPTX · até 20 MB</small></span>
+        <input id="library-file" name="file" type="file" accept=".pdf,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation" required>
+      </label>
+      <label class="library-field">
+        <span>Nome do material</span>
+        <input id="library-title" name="title" type="text" maxlength="160" placeholder="Nome do arquivo" autocomplete="off" required>
+      </label>
+      <label class="library-field">
+        <span>Disciplina</span>
+        <select id="library-discipline" name="discipline">
+          <option value="">Sem disciplina</option>
+        </select>
+      </label>
+      <p class="library-form-feedback" id="library-form-feedback" role="alert" hidden></p>
+      <div class="library-form-footer">
+        <button class="schedule-secondary-button" id="cancel-upload" type="button">Cancelar</button>
+        <button class="calendar-save-button" id="save-upload" type="submit">Adicionar à biblioteca</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog class="event-dialog library-dialog" id="edit-dialog" aria-labelledby="edit-dialog-title">
+    <form class="library-form" id="edit-form" novalidate>
+      <div class="event-dialog-header">
+        <div>
+          <p class="event-dialog-eyebrow">Biblioteca de materiais</p>
+          <h2 id="edit-dialog-title">Editar material</h2>
+        </div>
+        <button class="calendar-icon-button event-dialog-close" id="close-edit-dialog" type="button" aria-label="Fechar" title="Fechar">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <label class="library-field">
+        <span>Nome do material</span>
+        <input id="edit-library-title" name="title" type="text" maxlength="160" autocomplete="off" required>
+      </label>
+      <label class="library-field">
+        <span>Disciplina</span>
+        <select id="edit-library-discipline" name="discipline">
+          <option value="">Sem disciplina</option>
+        </select>
+      </label>
+      <p class="library-form-feedback" id="edit-form-feedback" role="alert" hidden></p>
+      <div class="library-form-footer">
+        <button class="schedule-secondary-button" id="cancel-edit" type="button">Cancelar</button>
+        <button class="calendar-save-button" id="save-edit" type="submit">Salvar alterações</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog class="event-dialog library-viewer-dialog" id="material-dialog" aria-labelledby="material-dialog-title">
+    <div class="library-viewer">
+      <div class="library-viewer-header">
+        <div>
+          <p class="event-dialog-eyebrow" id="material-dialog-details"></p>
+          <h2 id="material-dialog-title"></h2>
+        </div>
+        <div class="library-viewer-actions">
+          <a class="schedule-secondary-button library-download" id="open-material-new-tab" href="#" target="_blank" rel="noopener" hidden>Abrir em nova aba</a>
+          <a class="schedule-secondary-button library-download" id="download-material" href="#" download>Baixar</a>
+          <button class="calendar-icon-button" id="close-material-dialog" type="button" aria-label="Fechar visualização" title="Fechar">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <p class="library-preview-help" id="material-preview-help" hidden>
+        Se o PDF não aparecer ou não permitir rolagem aqui, abra-o em uma nova aba.
+      </p>
+      <div class="library-preview" id="material-preview"></div>
+    </div>
+  </dialog>
 </body>
 </html>
