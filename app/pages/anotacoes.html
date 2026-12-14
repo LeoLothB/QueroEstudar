@@ -7,6 +7,7 @@
   <title>Anotações · QueroEstudar</title>
   <script src="../../sidebar.js"></script>
   <link rel="stylesheet" href="../../styles.css">
+  <script src="../scripts/anotacoes-caneta.js" defer></script>
   <script src="../scripts/anotacoes.js" defer></script>
 </head>
 <body>
@@ -39,11 +40,191 @@
         <span class="app-topbar-title">Anotações</span>
       </header>
       <main class="app-main">
-        <h1>Anotações</h1>
-        <p>Crie e organize notas e resumos das suas matérias.</p>
-        <p class="page-notice">O espaço de anotações será adicionado aqui.</p>
+        <div class="schedule-heading">
+          <div>
+            <h1>Anotações</h1>
+            <p>Crie e organize notas e resumos das suas matérias.</p>
+          </div>
+          <div class="schedule-heading-actions">
+            <button class="schedule-add-button" id="new-note" type="button">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span>Nova nota</span>
+            </button>
+          </div>
+        </div>
+        <section class="notes-toolbar" aria-label="Busca e ordenação">
+          <div class="notes-search">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <input id="notes-search" type="search" placeholder="Buscar por título, conteúdo ou disciplina" autocomplete="off" aria-label="Buscar anotações">
+            <button class="notes-search-clear" id="notes-search-clear" type="button" aria-label="Limpar busca" title="Limpar busca" hidden>
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+          <label class="notes-sort">
+            <span>Ordenar</span>
+            <select id="notes-sort" aria-label="Ordenar anotações">
+              <option value="recent">Mais recentes</option>
+              <option value="oldest">Mais antigas</option>
+              <option value="title">Título (A–Z)</option>
+            </select>
+          </label>
+        </section>
+        <div class="notes-filters" id="notes-filters" role="group" aria-label="Filtrar por disciplina"></div>
+        <p class="notes-hint" id="notes-hint" hidden>
+          Você ainda não cadastrou disciplinas. Cadastre-as em <a href="horarios.html">Horários de aula</a> para organizar as notas por matéria.
+        </p>
+        <p class="notes-count" id="notes-count" role="status" aria-live="polite"></p>
+        <section class="notes-grid" id="notes-grid" aria-label="Lista de anotações"></section>
+        <div class="notes-empty" id="notes-empty" hidden>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 3.75h8l4 4v12.5H6a2 2 0 0 1-2-2v-12.5a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 4v4h4M8 12h8M8 15.5h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <h2 id="notes-empty-title">Nenhuma anotação ainda</h2>
+          <p id="notes-empty-text">Crie sua primeira nota para guardar resumos e lembretes das aulas.</p>
+          <div class="notes-empty-actions">
+            <button class="schedule-add-button" id="notes-empty-create" type="button">Criar nota</button>
+            <button class="schedule-secondary-button" id="notes-empty-clear" type="button" hidden>Limpar busca e filtros</button>
+          </div>
+        </div>
+        <p class="schedule-status" id="notes-status" role="status" hidden></p>
       </main>
     </div>
   </div>
+  <dialog class="event-dialog note-dialog" id="note-dialog" aria-labelledby="note-dialog-title">
+    <form class="note-editor" id="note-form" novalidate>
+      <div class="note-editor-top">
+        <button class="calendar-icon-button event-dialog-close" id="close-note-dialog" type="button" aria-label="Fechar" title="Fechar">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+        <div class="note-editor-heading">
+          <p class="event-dialog-eyebrow" id="note-dialog-eyebrow">Espaço de anotações</p>
+          <h2 id="note-dialog-title">Nova nota</h2>
+        </div>
+        <div class="note-editor-actions">
+          <button class="calendar-icon-button" id="note-fullscreen" type="button" aria-pressed="false" aria-label="Tela cheia" title="Tela cheia">
+            <svg class="note-icon-expand" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg class="note-icon-collapse" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="calendar-icon-button note-delete-icon" id="delete-note" type="button" aria-label="Excluir nota" title="Excluir nota" hidden>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="calendar-save-button" type="submit">Salvar</button>
+        </div>
+      </div>
+
+      <div class="note-editor-fields">
+        <label class="note-field note-field--title">
+          <span class="note-field-label">Título</span>
+          <input id="note-title" name="title" type="text" maxlength="120" placeholder="Ex.: Resumo da Unidade 2" autocomplete="off" required>
+        </label>
+        <label class="note-field">
+          <span class="note-field-label">Disciplina</span>
+          <select id="note-discipline" name="discipline"></select>
+        </label>
+      </div>
+
+      <div class="note-toolbar" id="note-toolbar" role="toolbar" aria-label="Ferramentas de escrita">
+        <div class="note-tool-group">
+          <button class="note-tool" type="button" data-ink-tool="text" aria-pressed="true" title="Escrever com o teclado">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 6.5v-2h14v2M12 4.5v15M9 19.5h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="note-tool-label">Texto</span>
+          </button>
+          <button class="note-tool" type="button" data-ink-tool="pen" aria-pressed="false" title="Caneta">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1ZM14.5 6.5l3 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="note-tool-label">Caneta</span>
+          </button>
+          <button class="note-tool" type="button" data-ink-tool="highlighter" aria-pressed="false" title="Marca-texto">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m14 4.5 5.5 5.5-8 8H6v-5.5l8-8ZM4 21h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="note-tool-label">Marca-texto</span>
+          </button>
+          <button class="note-tool" type="button" data-ink-tool="eraser" aria-pressed="false" title="Borracha (apaga o traço inteiro)">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21M22 21H7M5 11l9 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="note-tool-label">Borracha</span>
+          </button>
+        </div>
+
+        <div class="note-tool-group" data-show-for="text" role="group" aria-label="Formatação do texto">
+          <select class="note-select" id="note-font" aria-label="Fonte" title="Fonte">
+            <option value="sans">Padrão</option>
+            <option value="serif">Serifada</option>
+            <option value="mono">Monoespaçada</option>
+            <option value="round">Arredondada</option>
+            <option value="hand">Manuscrita</option>
+          </select>
+          <button class="note-tool note-tool--icon note-tool--text" type="button" id="note-size-down" aria-label="Diminuir tamanho da fonte" title="Diminuir fonte">A<small>−</small></button>
+          <select class="note-select note-select--size" id="note-size" aria-label="Tamanho da fonte" title="Tamanho da fonte">
+            <option value="12">12</option>
+            <option value="14">14</option>
+            <option value="16">16</option>
+            <option value="18">18</option>
+            <option value="20">20</option>
+            <option value="22">22</option>
+            <option value="24">24</option>
+            <option value="28">28</option>
+            <option value="32">32</option>
+            <option value="40">40</option>
+          </select>
+          <button class="note-tool note-tool--icon note-tool--text" type="button" id="note-size-up" aria-label="Aumentar tamanho da fonte" title="Aumentar fonte">A<small>+</small></button>
+          <select class="note-select" id="note-spacing" aria-label="Espaçamento entre linhas" title="Espaçamento entre linhas">
+            <option value="1.4">Compacto</option>
+            <option value="1.7">Normal</option>
+            <option value="2">Amplo</option>
+          </select>
+        </div>
+
+        <div class="note-tool-group" data-show-for="pen highlighter" data-ink-colors role="group" aria-label="Cor"></div>
+
+        <div class="note-tool-group" data-show-for="pen highlighter eraser" role="group" aria-label="Espessura">
+          <button class="note-size" type="button" data-ink-size="0" aria-label="Fina" title="Fina"><span style="--dot: 5px"></span></button>
+          <button class="note-size" type="button" data-ink-size="1" aria-label="Média" title="Média"><span style="--dot: 9px"></span></button>
+          <button class="note-size" type="button" data-ink-size="2" aria-label="Grossa" title="Grossa"><span style="--dot: 14px"></span></button>
+        </div>
+
+        <div class="note-tool-group" data-show-for="pen highlighter eraser" data-touch-only>
+          <button class="note-tool" type="button" data-ink-finger aria-pressed="true" title="Desenhar com o dedo. Desligado, o dedo apenas rola a página e só a caneta desenha.">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7l-2.8-4.7a1.5 1.5 0 0 1 2.4-1.8L9 15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="note-tool-label">Dedo</span>
+          </button>
+        </div>
+
+        <div class="note-tool-group note-tool-group--end">
+          <button class="note-tool note-tool--icon" type="button" data-ink-action="undo" aria-label="Desfazer" title="Desfazer (Ctrl+Z)" disabled>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="note-tool note-tool--icon" type="button" data-ink-action="redo" aria-label="Refazer" title="Refazer (Ctrl+Y)" disabled>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="note-tool note-tool--icon" type="button" data-ink-action="clear" aria-label="Apagar todo o desenho" title="Apagar todo o desenho" disabled>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="note-scroll" id="note-scroll">
+        <div class="note-page" id="note-page" data-tool="text">
+          <textarea class="note-textarea" id="note-content" name="content" rows="1" aria-label="Conteúdo da nota" placeholder="Escreva aqui seu resumo, dúvidas, fórmulas, pontos importantes da aula… ou use a caneta para escrever e desenhar à mão."></textarea>
+          <canvas class="note-ink" id="note-ink" aria-hidden="true"></canvas>
+          <canvas class="note-live" id="note-live" aria-hidden="true"></canvas>
+        </div>
+      </div>
+
+      <div class="note-editor-footer">
+        <p class="schedule-form-feedback" id="note-form-feedback" role="alert" hidden></p>
+        <div class="note-form-meta">
+          <span id="note-updated"></span>
+          <span id="note-counter">0 caracteres</span>
+        </div>
+      </div>
+    </form>
+  </dialog>
+  <dialog class="event-dialog confirmation-dialog" id="confirmation-dialog" aria-labelledby="confirmation-title" aria-describedby="confirmation-message">
+    <div class="confirmation-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 8v5M12 16.5v.01M10.3 3.8 2.7 17a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <h2 id="confirmation-title">Confirmar exclusão</h2>
+    <p id="confirmation-message">Tem certeza que deseja excluir este item?</p>
+    <div class="confirmation-actions">
+      <button class="calendar-cancel-button" id="confirmation-cancel" type="button">Cancelar</button>
+      <button class="confirmation-delete-button" id="confirmation-delete" type="button">Excluir</button>
+    </div>
+  </dialog>
 </body>
 </html>

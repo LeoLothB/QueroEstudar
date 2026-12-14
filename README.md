@@ -63,6 +63,35 @@ Os formulários fazem validação e autenticação local no navegador. Os dados 
 - Ação para marcar todas as notificações como lidas.
 - Clique em uma notificação para abrir o calendário na data correspondente.
 
+### Anotações
+
+- Criação, edição e exclusão de notas com título, disciplina e conteúdo.
+- Disciplinas vindas do cadastro de Horários de aula, com a cor de cada uma nos cartões.
+- Busca por palavras-chave em título, conteúdo e disciplina, sem diferenciar acentos nem maiúsculas, com destaque dos trechos encontrados.
+- Filtro por disciplina, com contagem de notas e opção "Sem disciplina".
+- Ordenação por mais recentes, mais antigas ou título (A–Z), com a preferência lembrada.
+- Aviso de alterações não salvas ao fechar o editor e confirmação antes de excluir.
+- Atalho `Ctrl+S` (ou `Cmd+S`) para salvar dentro do editor.
+- Aviso "Sem conexão. Não foi possível salvar as alterações no servidor." quando a conexão cai durante a edição (UC-005). A constante `requireConnection` em `anotacoes.js` desativa essa trava enquanto o app usa só o `localStorage`.
+- Persistência no `localStorage` do navegador.
+
+#### Escrita à mão (caneta)
+
+O editor funciona como um bloco de notas de celular: a mesma página aceita texto digitado e desenho à mão.
+
+- **Texto**: digitação normal pelo teclado.
+- **Caneta**: escrita e desenho livres, com 6 cores e 3 espessuras.
+- **Marca-texto**: traço translúcido que pode ser passado por cima do texto digitado.
+- **Borracha**: apaga o traço inteiro que for tocado.
+- Desfazer e refazer (`Ctrl+Z` / `Ctrl+Y` nos modos de desenho) e apagar todo o desenho, com confirmação.
+- A página cresce conforme o texto ou o desenho avançam para baixo.
+- Funciona com mouse, caneta stylus e toque. Com um dedo desenha; com dois dedos rola a página. O botão **Dedo** (aparece em telas de toque) desliga o desenho com o dedo, deixando só a caneta desenhar e o dedo apenas rolando.
+- Os cartões da listagem mostram uma miniatura do desenho.
+- Botão de **tela cheia** no editor (usa a tela cheia do navegador quando disponível; senão o editor ocupa toda a janela).
+- Formatação do texto: fonte (padrão, serifada, monoespaçada, arredondada e manuscrita), tamanho de 12 a 40 e espaçamento entre linhas. A formatação vale para a nota inteira, fica guardada nela (campo `format`) e a última escolhida é usada nas notas novas.
+- Os traços são guardados como vetores junto da nota (campo `strokes`) e escalam com a largura da página. Notas antigas, sem desenho, continuam abrindo normalmente.
+- A busca considera apenas o texto digitado, não o desenho.
+
 ### Configurações
 
 - Página dedicada às preferências da conta.
@@ -70,7 +99,6 @@ Os formulários fazem validação e autenticação local no navegador. Os dados 
 
 ### Páginas em implementação
 
-- **Anotações**: estrutura preparada para notas e resumos das matérias.
 - **Biblioteca**: estrutura preparada para PDFs e apresentações.
 
 ## Armazenamento local
@@ -81,6 +109,10 @@ Como não existe back-end, os dados são armazenados exclusivamente no navegador
 | --- | --- |
 | `queroestudar.calendar-events` | Eventos do calendário |
 | `queroestudar.calendar-categories` | Categorias e ordem das categorias |
+| `queroestudar.notes` | Anotações de estudo |
+| `queroestudar.notes-sort` | Ordenação escolhida na página de anotações |
+| `queroestudar.notes-text-prefs` | Última fonte, tamanho e espaçamento usados nas anotações |
+| `queroestudar.notes-ink-prefs` | Cor, espessura e uso do dedo na caneta das anotações |
 | `queroestudar.disciplines` | Disciplinas cadastradas |
 | `queroestudar.class-schedules` | Horários das aulas |
 | `queroestudar.schedule-visible-days` | Dias visíveis na grade semanal |
@@ -125,11 +157,12 @@ Não há pacotes npm, processo de build, servidor próprio ou banco de dados con
     │   ├── dashboard.html     # Página inicial da área interna
     │   ├── calendario.html    # Interface do calendário
     │   ├── horarios.html      # Interface da grade semanal
-    │   ├── anotacoes.html     # Próxima funcionalidade
+    │   ├── anotacoes.html     # Notas, busca e filtros
     │   ├── biblioteca.html    # Próxima funcionalidade
     │   └── configuracoes.html # Conta e saída
     └── scripts/
-        ├── anotacoes.js       # Comportamentos das anotações
+        ├── anotacoes.js       # Notas, busca, filtros e editor
+        ├── anotacoes-caneta.js # Caneta, marca-texto, borracha e histórico
         ├── biblioteca.js      # Comportamentos da biblioteca
         ├── calendario.js      # Eventos, categorias e visualizações
         ├── dashboard.js       # Comportamentos da página inicial
