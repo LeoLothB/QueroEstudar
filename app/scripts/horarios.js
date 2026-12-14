@@ -230,6 +230,7 @@
   function saveDisciplines() {
     try {
       localStorage.setItem(disciplineStorageKey, JSON.stringify(disciplines));
+      window.dispatchEvent(new Event("schedule-reminders-changed"));
       return true;
     } catch (error) {
       console.error("Erro ao salvar disciplinas:", error);
@@ -242,6 +243,7 @@
       localStorage.setItem(scheduleStorageKey, JSON.stringify(nextSchedules));
       scheduleStatus.hidden = true;
       scheduleStatus.textContent = "";
+      window.dispatchEvent(new Event("schedule-reminders-changed"));
       return true;
     } catch (error) {
       scheduleStatus.hidden = false;

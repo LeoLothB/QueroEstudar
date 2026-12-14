@@ -14,6 +14,8 @@
     const startsCollapsed = document.documentElement.classList.contains("sidebar-collapsed");
     const notificationsKey = "queroestudar.read-notifications";
     const libraryNotificationsKey = "queroestudar.library-notifications";
+    const classSchedulesKey = "queroestudar.class-schedules";
+    const disciplinesKey = "queroestudar.disciplines";
 
     document.documentElement.classList.remove("sidebar-collapsed");
 
@@ -98,6 +100,82 @@
         });
     };
 
+    const buildClassNotifications = () => {
+      let schedules = [];
+      let disciplines = [];
+      try {
+        const savedSchedules = JSON.parse(localStorage.getItem(classSchedulesKey) || "[]");
+        const savedDisciplines = JSON.parse(localStorage.getItem(disciplinesKey) || "[]");
+        if (!Array.isArray(savedSchedules) || !Array.isArray(savedDisciplines)) {
+          throw new Error("Os horários ou as disciplinas salvos estão em um formato inválido.");
+        }
+        schedules = savedSchedules;
+        disciplines = savedDisciplines;
+      } catch (error) {
+        console.error("Erro ao carregar lembretes de aula:", error);
+        return [];
+      }
+
+      const disciplinesById = new Map(disciplines
+        .filter((discipline) =>
+          discipline &&
+          typeof discipline.id === "string" &&
+          typeof discipline.name === "string"
+        )
+        .map((discipline) => [discipline.id, discipline]));
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      const upcomingClasses = [];
+      const isValidTime = (time) =>
+        /^\d{2}:\d{2}$/.test(time) &&
+        Number(time.slice(0, 2)) < 24 &&
+        Number(time.slice(3)) < 60;
+
+      for (let dayOffset = 0; dayOffset < 7; dayOffset += 1) {
+        const classDate = new Date(today);
+        classDate.setDate(today.getDate() + dayOffset);
+        const dateKey = `${classDate.getFullYear()}-${String(classDate.getMonth() + 1).padStart(2, "0")}-${String(classDate.getDate()).padStart(2, "0")}`;
+        const todaysSchedules = schedules
+          .filter((schedule) =>
+            schedule &&
+            typeof schedule.id === "string" &&
+            typeof schedule.disciplineId === "string" &&
+            schedule.day === classDate.getDay() &&
+            typeof schedule.start === "string" &&
+            isValidTime(schedule.start) &&
+            typeof schedule.end === "string" &&
+            isValidTime(schedule.end) &&
+            disciplinesById.has(schedule.disciplineId) &&
+            (dayOffset > 0 || schedule.start >= currentTime)
+          )
+          .sort((first, second) => first.start.localeCompare(second.start));
+
+        todaysSchedules.forEach((schedule) => {
+          const discipline = disciplinesById.get(schedule.disciplineId);
+          const dateText = new Intl.DateTimeFormat("pt-BR", {
+            weekday: "long",
+            day: "numeric",
+            month: "long"
+          }).format(classDate);
+          const dayLabel = dayOffset === 0
+            ? "Hoje"
+            : dayOffset === 1
+              ? "Amanhã"
+              : dateText.charAt(0).toLocaleUpperCase("pt-BR") + dateText.slice(1);
+          upcomingClasses.push({
+            id: `class-${schedule.id}-${dateKey}`,
+            title: dayOffset === 0 ? "Aula hoje" : dayOffset === 1 ? "Aula amanhã" : "Próxima aula",
+            text: `${discipline.name} · ${schedule.start}–${schedule.end}`,
+            time: `${dayLabel} · ${schedule.start}`,
+            href: "horarios.html",
+            destination: "Abrir nos horários"
+          });
+        });
+      }
+      return upcomingClasses;
+    };
+
     buildDeadlineNotifications();
 
     const buildLibraryNotifications = () => {
@@ -130,13 +208,15 @@
                 hour: "2-digit",
                 minute: "2-digit"
               }).format(date),
-            href: `biblioteca.html?material=${encodeURIComponent(item.id)}`
+            href: `biblioteca.html?material=${encodeURIComponent(item.id)}`,
+            destination: "Abrir na biblioteca"
           };
         })
         .reverse();
     };
 
-    notifications = [...deadlineNotifications, ...buildLibraryNotifications()];
+    let classNotifications = buildClassNotifications();
+    notifications = [...deadlineNotifications, ...classNotifications, ...buildLibraryNotifications()];
 
     let readNotifications = [];
     try {
@@ -220,9 +300,7 @@
           item.setAttribute("role", "link");
           item.setAttribute(
             "aria-label",
-            notification.href
-              ? `${notification.title}: ${notification.text}. Abrir na biblioteca`
-              : `${notification.title}. Abrir no calendário`
+            `${notification.title}${notification.text ? `: ${notification.text}` : ""}. ${notification.destination || "Abrir no calendário"}`
           );
           const status = document.createElement("span");
           status.className = "notification-status";
@@ -270,7 +348,8 @@
 
       const refreshNotifications = () => {
         buildDeadlineNotifications();
-        notifications = [...deadlineNotifications, ...buildLibraryNotifications()];
+        classNotifications = buildClassNotifications();
+        notifications = [...deadlineNotifications, ...classNotifications, ...buildLibraryNotifications()];
         renderNotifications();
       };
 
@@ -279,6 +358,7 @@
         panel.hidden = !willOpen;
         trigger.setAttribute("aria-expanded", String(willOpen));
         if (willOpen) {
+          refreshNotifications();
           positionPanel();
           readAllButton.focus();
         }
@@ -310,13 +390,19 @@
       });
 
       window.addEventListener("storage", (event) => {
-        if (event.key === calendarEventsKey || event.key === libraryNotificationsKey) {
+        if (
+          event.key === calendarEventsKey ||
+          event.key === libraryNotificationsKey ||
+          event.key === classSchedulesKey ||
+          event.key === disciplinesKey
+        ) {
           refreshNotifications();
         }
       });
 
       window.addEventListener("calendar-events-changed", refreshNotifications);
       window.addEventListener("library-material-added", refreshNotifications);
+      window.addEventListener("schedule-reminders-changed", refreshNotifications);
 
       renderNotifications();
     }

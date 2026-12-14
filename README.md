@@ -59,9 +59,10 @@ Os formulários fazem validação e autenticação local no navegador. Os dados 
 - Fundo escuro de fechamento no modo móvel.
 - Fechamento do menu com o botão, o fundo ou a tecla `Escape`.
 - Notificações para eventos do calendário nos próximos sete dias.
+- Lembretes para aulas futuras da grade nos próximos sete dias, com disciplina e horário.
 - Contador de notificações não lidas.
 - Ação para marcar todas as notificações como lidas.
-- Clique em uma notificação para abrir o calendário na data correspondente.
+- Clique em um lembrete para abrir os horários; notificações de eventos abrem o calendário na data correspondente.
 
 ### Anotações
 
