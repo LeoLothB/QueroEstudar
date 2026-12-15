@@ -214,6 +214,46 @@ Para uma experiência semelhante a um servidor web, abra a pasta do projeto com 
 
 As rotas de cadastro e login da API ficam em `/api/auth/cadastro` e `/api/auth/login`; a conexão pode ser conferida em `/api/health`. As telas de cadastro e login chamam essas rotas. Os módulos acadêmicos ainda usam armazenamento local.
 
+## Testes
+
+Na raiz do projeto, execute os testes Jest:
+
+```powershell
+npm test
+```
+
+Para manter o Jest observando alterações nos arquivos de teste:
+
+```powershell
+npm run test:watch
+```
+
+Para gerar o relatório de cobertura:
+
+```powershell
+npm run test:coverage
+```
+
+Os testes Cypress precisam da aplicação disponível em `http://localhost:3000`. Em um terminal, inicie o servidor:
+
+```powershell
+npm start
+```
+
+Em outro terminal, execute os testes E2E:
+
+```powershell
+npm run test:e2e
+```
+
+Para abrir o Cypress com a interface gráfica:
+
+```powershell
+npm run test:e2e:open
+```
+
+O PostgreSQL e o arquivo `backend/routes/.env` precisam estar configurados para iniciar a API.
+
 ## Navegação
 
 A área interna usa o mesmo menu lateral em todas as páginas. As preferências de interface são compartilhadas entre elas por meio do `localStorage`.
