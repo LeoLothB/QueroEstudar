@@ -13,7 +13,7 @@ if (loginForm) {
     lembrarInput.checked = true;
   }
 
-  loginForm.addEventListener("submit", (evento) => {
+  loginForm.addEventListener("submit", async (evento) => {
     evento.preventDefault();
 
     campos.forEach((campo) => campo.removeAttribute("aria-invalid"));
@@ -36,35 +36,48 @@ if (loginForm) {
       return;
     }
 
-    fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, senha })
-    })
-      .then(async (response) => {
-        const data = await response.json();
-        if (!response.ok) {
-          throw new Error(data.message || "Usuário/senha incorreto.");
-        }
+    const submitButton = loginForm.querySelector('button[type="submit"]');
+    if (submitButton) submitButton.disabled = true;
 
-        sessionStorage.setItem("queroestudar.token", data.token);
-        sessionStorage.setItem("queroestudar.logged-user", JSON.stringify(data.user));
-
-        if (lembrarInput.checked) {
-          localStorage.setItem("queroestudar.remembered-email", email);
-        } else {
-          localStorage.removeItem("queroestudar.remembered-email");
-        }
-
-        loginMensagem.textContent = "Login realizado com sucesso.";
-        loginMensagem.classList.add("is-success");
-        window.location.href = "app/pages/dashboard.html";
-      })
-      .catch((error) => {
-        emailInput.setAttribute("aria-invalid", "true");
-        senhaInput.setAttribute("aria-invalid", "true");
-        loginMensagem.textContent = error.message;
+    try {
+      const response = await fetch("http://localhost:3000/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, senha })
       });
+      const result = await response.json();
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          emailInput.setAttribute("aria-invalid", "true");
+          senhaInput.setAttribute("aria-invalid", "true");
+        }
+        loginMensagem.textContent = result.message || "Não foi possível realizar o login.";
+        return;
+      }
+
+      sessionStorage.setItem("queroestudar.token", result.token);
+      sessionStorage.setItem(
+        "queroestudar.logged-user",
+        JSON.stringify(result.user)
+      );
+
+      if (lembrarInput.checked) {
+        localStorage.setItem("queroestudar.remembered-email", email);
+      } else {
+        localStorage.removeItem("queroestudar.remembered-email");
+      }
+      localStorage.removeItem("queroestudar.logged-user");
+
+      loginMensagem.textContent = "Login realizado com sucesso.";
+      loginMensagem.classList.add("is-success");
+      window.location.href = "app/pages/dashboard.html";
+    } catch (error) {
+      console.error("Erro ao comunicar com a API de login:", error);
+      loginMensagem.textContent = "Não foi possível conectar ao servidor. Verifique se a API está em execução.";
+    } finally {
+      if (submitButton) submitButton.disabled = false;
+    }
   });
 
   campos.forEach((campo) => {
