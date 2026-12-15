@@ -36,40 +36,35 @@ if (loginForm) {
       return;
     }
 
-    let usuarios = [];
-    try {
-      usuarios = JSON.parse(localStorage.getItem("queroestudar.users") || "[]");
-    } catch {
-      usuarios = [];
-    }
-    const usuario = usuarios.find((item) => item.email === email && item.senha === senha);
+    fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, senha })
+    })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.message || "Usuário/senha incorreto.");
+        }
 
-    if (!usuario) {
-      emailInput.setAttribute("aria-invalid", "true");
-      senhaInput.setAttribute("aria-invalid", "true");
-      loginMensagem.textContent = "Usuário/senha incorreto.";
-      return;
-    }
+        sessionStorage.setItem("queroestudar.token", data.token);
+        sessionStorage.setItem("queroestudar.logged-user", JSON.stringify(data.user));
 
-    sessionStorage.setItem("queroestudar.logged-user", JSON.stringify({
-      nome: usuario.nome,
-      email: usuario.email
-    }));
+        if (lembrarInput.checked) {
+          localStorage.setItem("queroestudar.remembered-email", email);
+        } else {
+          localStorage.removeItem("queroestudar.remembered-email");
+        }
 
-    if (lembrarInput.checked) {
-      localStorage.setItem("queroestudar.remembered-email", email);
-      localStorage.setItem("queroestudar.logged-user", JSON.stringify({
-        nome: usuario.nome,
-        email: usuario.email
-      }));
-    } else {
-      localStorage.removeItem("queroestudar.remembered-email");
-      localStorage.removeItem("queroestudar.logged-user");
-    }
-
-    loginMensagem.textContent = "Login realizado com sucesso.";
-    loginMensagem.classList.add("is-success");
-    window.location.href = "app/pages/dashboard.html";
+        loginMensagem.textContent = "Login realizado com sucesso.";
+        loginMensagem.classList.add("is-success");
+        window.location.href = "app/pages/dashboard.html";
+      })
+      .catch((error) => {
+        emailInput.setAttribute("aria-invalid", "true");
+        senhaInput.setAttribute("aria-invalid", "true");
+        loginMensagem.textContent = error.message;
+      });
   });
 
   campos.forEach((campo) => {

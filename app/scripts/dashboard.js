@@ -301,6 +301,17 @@
   }
 
   async function getLibraryMaterials() {
+    if (window.QueroEstudarApi) {
+      const rows = await window.QueroEstudarApi.get("/api/materiais");
+      return rows.map((item) => ({
+        id: item.id,
+        title: item.title,
+        name: item.original_name,
+        size: Number(item.file_size),
+        disciplineId: item.discipline_id,
+        addedAt: item.added_at
+      }));
+    }
     const database = await openLibraryDatabase();
     return new Promise((resolve, reject) => {
       const transaction = database.transaction("materials", "readonly");
@@ -345,20 +356,29 @@
   async function refreshDashboard() {
     warnings = [];
     const now = new Date();
-    const events = readStoredArray(eventStorageKey, "eventos do calendário")
+    let academic = null;
+    if (window.QueroEstudarApi) {
+      try {
+        academic = await window.QueroEstudarApi.academic();
+      } catch (error) {
+        console.error("Erro ao carregar dados acadêmicos:", error);
+        warnings.push("Não foi possível carregar dados acadêmicos.");
+      }
+    }
+    const events = (academic ? academic.eventos : readStoredArray(eventStorageKey, "eventos do calendário"))
       .filter((event) =>
         event &&
         typeof event.title === "string" &&
         typeof event.date === "string"
       );
-    const schedules = readStoredArray(scheduleStorageKey, "horários de aula");
-    const disciplines = readStoredArray(disciplineStorageKey, "disciplinas")
+    const schedules = academic ? academic.horarios : readStoredArray(scheduleStorageKey, "horários de aula");
+    const disciplines = academic ? academic.disciplinas : readStoredArray(disciplineStorageKey, "disciplinas")
       .filter((discipline) =>
         discipline &&
         typeof discipline.id === "string" &&
         typeof discipline.name === "string"
       );
-    const notes = readStoredArray(notesStorageKey, "anotações");
+    const notes = academic ? academic.anotacoes : readStoredArray(notesStorageKey, "anotações");
 
     const hour = now.getHours();
     greeting.textContent = hour < 12 ? "Bom dia!" : hour < 18 ? "Boa tarde!" : "Boa noite!";

@@ -39,30 +39,27 @@ if (cadastroForm) {
       return;
     }
 
-    let usuarios = [];
-    try {
-      usuarios = JSON.parse(localStorage.getItem("queroestudar.users") || "[]");
-    } catch {
-      usuarios = [];
-    }
-    const emailJaCadastrado = usuarios.some((usuario) => usuario.email === email);
-
-    if (emailJaCadastrado) {
-      document.querySelector("#email").setAttribute("aria-invalid", "true");
-      cadastroMensagem.textContent = "E-mail já cadastrado.";
-      return;
-    }
-
-    usuarios.push({ nome, email, senha });
-    localStorage.setItem("queroestudar.users", JSON.stringify(usuarios));
-
-    cadastroMensagem.textContent = "Cadastro realizado com sucesso.";
-    cadastroMensagem.classList.add("is-success");
-    cadastroForm.reset();
-
-    window.setTimeout(() => {
-      window.location.href = "login.html";
-    }, 700);
+    fetch("/api/auth/cadastro", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nome, email, senha })
+    })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.message || "Não foi possível realizar o cadastro.");
+        }
+        cadastroMensagem.textContent = data.message;
+        cadastroMensagem.classList.add("is-success");
+        cadastroForm.reset();
+        window.setTimeout(() => {
+          window.location.href = "login.html";
+        }, 700);
+      })
+      .catch((error) => {
+        cadastroMensagem.textContent = error.message;
+        document.querySelector("#email").setAttribute("aria-invalid", "true");
+      });
   });
 
   campos.forEach((campo) => {

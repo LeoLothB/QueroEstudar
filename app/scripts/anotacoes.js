@@ -80,6 +80,38 @@
   let toastTimer = null;
   let format = { ...defaultFormat };
 
+  async function hydrateAcademicNotes() {
+    if (!window.QueroEstudarApi) return;
+    try {
+      const data = await window.QueroEstudarApi.academic();
+      disciplines = (data.disciplinas || []).map((item) => ({
+        id: item.id,
+        name: item.name,
+        color: normalizeColor(item.color)
+      })).sort((first, second) => first.name.localeCompare(second.name, "pt-BR"));
+      notes = (data.anotacoes || []).map((item) => ({
+        id: item.id,
+        title: item.title,
+        content: item.content,
+        disciplineId: item.disciplineId || null,
+        strokes: Ink.sanitizeStrokes(item.strokes),
+        format: {
+          font: item.font || "sans",
+          size: item.font_size || 16,
+          spacing: Number(item.line_spacing || 1.7)
+        },
+        createdAt: item.createdAt,
+        updatedAt: item.updatedAt
+      }));
+      render();
+      populateDisciplineSelect();
+    } catch (error) {
+      statusMessage.hidden = false;
+      statusMessage.textContent = "Não foi possível carregar as anotações do servidor.";
+      console.error(error);
+    }
+  }
+
   // Escrita à mão: caneta, marca-texto e borracha sobre a página de texto.
   const ink = Ink.create({
     scroller: noteScroll,
@@ -245,13 +277,21 @@
   }
 
   function persistNotes(nextNotes) {
-    try {
-      localStorage.setItem(notesStorageKey, JSON.stringify(nextNotes));
+    notes = nextNotes;
+    if (window.QueroEstudarApi) {
+      window.QueroEstudarApi.syncAcademic({ anotacoes: nextNotes, disciplinas: disciplines })
+        .then(() => {
+          statusMessage.hidden = true;
+          statusMessage.textContent = "";
+        })
+        .catch((error) => {
+          statusMessage.hidden = false;
+          statusMessage.textContent = "Não foi possível salvar as anotações no servidor.";
+          console.error(error);
+        });
       return true;
-    } catch (error) {
-      console.error("Erro ao salvar anotações:", error);
-      return false;
     }
+    return false;
   }
 
   function loadDisciplines() {
@@ -314,10 +354,13 @@
   function changeFormat(changes) {
     format = sanitizeFormat({ ...format, ...changes });
     applyFormat();
-    try {
-      localStorage.setItem(textPrefsKey, JSON.stringify(format));
-    } catch (error) {
-      console.error("Erro ao salvar preferências do texto:", error);
+    if (window.QueroEstudarApi) {
+      window.QueroEstudarApi.put("/api/preferencias", {
+        noteSort: sortMode,
+        noteFont: format.font,
+        noteFontSize: format.size,
+        noteLineSpacing: format.spacing
+      }).catch((error) => console.error("Erro ao salvar preferências do texto:", error));
     }
   }
 
@@ -769,7 +812,10 @@
   sortSelect.value = sortMode;
   sortSelect.addEventListener("change", () => {
     sortMode = sortSelect.value;
-    localStorage.setItem(sortStorageKey, sortMode);
+    if (window.QueroEstudarApi) {
+      window.QueroEstudarApi.put("/api/preferencias", { notesSort: sortMode })
+        .catch((error) => console.error("Erro ao salvar ordenação:", error));
+    }
     render();
   });
 
@@ -849,4 +895,5 @@
   });
 
   render();
+  hydrateAcademicNotes();
 })();

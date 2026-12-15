@@ -133,6 +133,25 @@
   }
 
   async function getMaterials() {
+    if (window.QueroEstudarApi) {
+      const rows = await window.QueroEstudarApi.get("/api/materiais");
+      return rows.map((item) => {
+        const dataUrl = item.storage_key || "";
+        const blob = dataUrl.startsWith("data:")
+          ? dataURLtoBlob(dataUrl)
+          : null;
+        return {
+          id: item.id,
+          title: item.title,
+          name: item.original_name,
+          type: item.mime_type,
+          size: Number(item.file_size),
+          disciplineId: item.discipline_id,
+          addedAt: item.added_at,
+          blob
+        };
+      });
+    }
     const database = await openDatabase();
     return new Promise((resolve, reject) => {
       const transaction = database.transaction("materials", "readonly");
@@ -143,7 +162,29 @@
     });
   }
 
+  function dataURLtoBlob(dataUrl) {
+    const parts = dataUrl.split(",");
+    const mimeMatch = parts[0].match(/:(.*?);/);
+    const binary = atob(parts[1]);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) {
+      bytes[index] = binary.charCodeAt(index);
+    }
+    return new Blob([bytes], { type: mimeMatch ? mimeMatch[1] : "application/octet-stream" });
+  }
+
   async function saveMaterial(material) {
+    if (window.QueroEstudarApi) {
+      const base64 = await blobToDataUrl(material.blob);
+      return window.QueroEstudarApi.post("/api/materiais", {
+        title: material.title,
+        originalName: material.name,
+        mimeType: material.type,
+        fileSize: material.size,
+        disciplineId: material.disciplineId,
+        storageKey: base64
+      });
+    }
     const database = await openDatabase();
     return new Promise((resolve, reject) => {
       const transaction = database.transaction("materials", "readwrite");
@@ -154,7 +195,22 @@
     });
   }
 
+  function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error || new Error("Não foi possível codificar o arquivo."));
+      reader.readAsDataURL(blob);
+    });
+  }
+
   async function updateMaterial(material) {
+    if (window.QueroEstudarApi) {
+      return window.QueroEstudarApi.put(`/api/materiais/${material.id}`, {
+        title: material.title,
+        disciplineId: material.disciplineId
+      });
+    }
     const database = await openDatabase();
     return new Promise((resolve, reject) => {
       const transaction = database.transaction("materials", "readwrite");
@@ -166,6 +222,9 @@
   }
 
   async function removeMaterial(id) {
+    if (window.QueroEstudarApi) {
+      return window.QueroEstudarApi.delete(`/api/materiais/${id}`);
+    }
     const database = await openDatabase();
     return new Promise((resolve, reject) => {
       const transaction = database.transaction("materials", "readwrite");

@@ -6,14 +6,17 @@
   "scripts": {
     "start": "node backend/routes/server.js",
     "dev": "nodemon backend/routes/server.js",
-    "test": "echo \"Nenhum teste configurado\""
+    "test": "jest --runInBand",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "test:e2e": "cypress run",
+    "test:e2e:open": "cypress open"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/LeoLothB/QueroEstudar.git"
   },
   "keywords": [],
-  "author": "",
   "license": "ISC",
   "type": "commonjs",
   "bugs": {
@@ -29,6 +32,12 @@
     "pg": "^8.23.1"
   },
   "devDependencies": {
+    "cypress": "^16.5.1",
+    "jest": "^30.2.0",
     "nodemon": "^3.1.14"
+  },
+  "allowScripts": {
+    "cypress@16.5.1": true,
+    "bcrypt@6.0.0": true
   }
 }

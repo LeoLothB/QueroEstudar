@@ -1,4 +1,9 @@
 (() => {
+  if (window.location.pathname.includes("/app/pages/") &&
+      !sessionStorage.getItem("queroestudar.token")) {
+    window.location.href = "../../login.html";
+    return;
+  }
   const sidebarPreferenceKey = "queroestudar.sidebar-collapsed";
   const mobileViewport = window.matchMedia("(max-width: 700px)");
 

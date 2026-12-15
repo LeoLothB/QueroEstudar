@@ -77,6 +77,34 @@
   let disciplineConfirmationAction = null;
   let disciplineConfirmationReturnScreen = "list";
 
+  async function hydrateAcademicSchedules() {
+    if (!window.QueroEstudarApi) return;
+    try {
+      const data = await window.QueroEstudarApi.academic();
+      disciplines = (data.disciplinas || []).map((item) => ({
+        id: item.id,
+        name: item.name,
+        professor: item.professor || "",
+        location: item.location || "",
+        color: normalizeDisciplineColor(item.color)
+      }));
+      schedules = (data.horarios || []).map((item) => ({
+        id: item.id,
+        disciplineId: item.disciplineId,
+        day: Number(item.day),
+        start: String(item.start).slice(0, 5),
+        end: String(item.end).slice(0, 5)
+      }));
+      renderDisciplines();
+      updateDisciplineSelect();
+      renderSchedule();
+    } catch (error) {
+      scheduleStatus.hidden = false;
+      scheduleStatus.textContent = "Não foi possível carregar os horários do servidor.";
+      console.error(error);
+    }
+  }
+
   function createId() {
     if (window.crypto && typeof window.crypto.randomUUID === "function") {
       return window.crypto.randomUUID();
@@ -176,15 +204,19 @@
   }
 
   function saveVisibleDays() {
-    try {
-      localStorage.setItem(visibleDaysStorageKey, JSON.stringify([...visibleDays]));
+    if (window.QueroEstudarApi) {
+      window.QueroEstudarApi.put("/api/preferencias", {
+        visibleWeekDays: [...visibleDays],
+        sidebarCollapsed: false,
+        rememberLastView: true
+      }).catch((error) => {
+        scheduleStatus.hidden = false;
+        scheduleStatus.textContent = "Não foi possível salvar os dias visíveis no servidor.";
+        console.error(error);
+      });
       return true;
-    } catch (error) {
-      scheduleStatus.hidden = false;
-      scheduleStatus.textContent = "Não foi possível salvar as preferências dos dias.";
-      console.error("Erro ao salvar os dias visíveis:", error);
-      return false;
     }
+    return false;
   }
 
   function migrateLegacySchedules(saved, validSchedules) {
@@ -239,18 +271,22 @@
   }
 
   function saveSchedules(nextSchedules = schedules) {
-    try {
-      localStorage.setItem(scheduleStorageKey, JSON.stringify(nextSchedules));
-      scheduleStatus.hidden = true;
-      scheduleStatus.textContent = "";
-      window.dispatchEvent(new Event("schedule-reminders-changed"));
+    schedules = nextSchedules;
+    if (window.QueroEstudarApi) {
+      window.QueroEstudarApi.syncAcademic({ disciplinas: disciplines, horarios: schedules })
+        .then(() => {
+          scheduleStatus.hidden = true;
+          scheduleStatus.textContent = "";
+          window.dispatchEvent(new Event("schedule-reminders-changed"));
+        })
+        .catch((error) => {
+          scheduleStatus.hidden = false;
+          scheduleStatus.textContent = "Não foi possível salvar os horários no servidor.";
+          console.error(error);
+        });
       return true;
-    } catch (error) {
-      scheduleStatus.hidden = false;
-      scheduleStatus.textContent = "Não foi possível salvar os horários.";
-      console.error("Erro ao salvar horários:", error);
-      return false;
     }
+    return false;
   }
 
   function findDiscipline(id) {
@@ -1077,5 +1113,6 @@
   updateDisciplineSelect();
   syncDayFilterControls();
   renderSchedule();
+  hydrateAcademicSchedules();
   setInterval(updateCurrentTimeMarker, 60_000);
 })();

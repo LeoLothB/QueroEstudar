@@ -61,6 +61,36 @@
   let draggedCategoryId = null;
   let categoryDragPointerId = null;
 
+  async function hydrateAcademicCalendar() {
+    if (!window.QueroEstudarApi) return;
+    try {
+      const data = await window.QueroEstudarApi.academic();
+      events = (data.eventos || []).map((event) => ({
+        id: event.id,
+        title: event.title,
+        date: typeof event.date === "string" ? event.date.slice(0, 10) : event.date,
+        time: event.time,
+        notes: event.notes,
+        color: event.color,
+        location: event.location,
+        categoryIds: event.categoryIds || []
+      }));
+      categories = (data.categorias || []).map((category) => ({
+        id: category.id,
+        name: category.name
+      }));
+      renderCategoryFilter();
+      renderEventCategoryOptions();
+      renderCategoryManager();
+      renderEvents();
+      renderCurrentView();
+    } catch (error) {
+      status.hidden = false;
+      status.textContent = "Não foi possível carregar o calendário do servidor.";
+      console.error(error);
+    }
+  }
+
   function getWeekStart(date) {
     const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
     start.setDate(start.getDate() - start.getDay());
@@ -99,18 +129,21 @@
   }
 
   function saveEvents() {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(events));
-      window.dispatchEvent(new CustomEvent("calendar-events-changed"));
-      status.hidden = true;
-      status.textContent = "";
+    if (window.QueroEstudarApi) {
+      window.QueroEstudarApi.syncAcademic({ eventos: events, categorias: categories })
+        .then(() => {
+          status.hidden = true;
+          status.textContent = "";
+          window.dispatchEvent(new CustomEvent("calendar-events-changed"));
+        })
+        .catch((error) => {
+          status.hidden = false;
+          status.textContent = "Não foi possível salvar os eventos no servidor.";
+          console.error(error);
+        });
       return true;
-    } catch (error) {
-      status.hidden = false;
-      status.textContent = "Não foi possível salvar. Verifique o espaço disponível no navegador e tente novamente.";
-      console.error("Erro ao salvar eventos do calendário:", error);
-      return false;
     }
+    return false;
   }
 
   function loadCategories() {
@@ -146,21 +179,20 @@
   }
 
   function saveCategories() {
-    try {
-      const categoriesWithOrder = categories.map((category, order) => ({
-        ...category,
-        order
-      }));
-      localStorage.setItem(categoriesStorageKey, JSON.stringify(categoriesWithOrder));
-      status.hidden = true;
-      status.textContent = "";
+    if (window.QueroEstudarApi) {
+      window.QueroEstudarApi.syncAcademic({ categorias: categories, eventos: events })
+        .then(() => {
+          status.hidden = true;
+          status.textContent = "";
+        })
+        .catch((error) => {
+          status.hidden = false;
+          status.textContent = "Não foi possível salvar as categorias no servidor.";
+          console.error(error);
+        });
       return true;
-    } catch (error) {
-      status.hidden = false;
-      status.textContent = "Não foi possível salvar as categorias. Verifique o espaço disponível no navegador.";
-      console.error("Erro ao salvar categorias do calendário:", error);
-      return false;
     }
+    return false;
   }
 
   function getEventCategoryIds(event) {
@@ -1256,4 +1288,6 @@
     renderCategoryFilter();
     renderCurrentView();
   }
+
+  hydrateAcademicCalendar();
 })();
