@@ -4,7 +4,7 @@ const cadastroMensagem = document.querySelector("#cadastro-mensagem");
 if (cadastroForm) {
   const campos = cadastroForm.querySelectorAll("input");
 
-  cadastroForm.addEventListener("submit", (evento) => {
+  cadastroForm.addEventListener("submit", async (evento) => {
     evento.preventDefault();
 
     campos.forEach((campo) => campo.removeAttribute("aria-invalid"));
@@ -39,30 +39,38 @@ if (cadastroForm) {
       return;
     }
 
-    let usuarios = [];
+    const submitButton = cadastroForm.querySelector('button[type="submit"]');
+    if (submitButton) submitButton.disabled = true;
+
     try {
-      usuarios = JSON.parse(localStorage.getItem("queroestudar.users") || "[]");
-    } catch {
-      usuarios = [];
+      const response = await fetch("http://localhost:3000/api/auth/cadastro", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nome, email, senha })
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        if (response.status === 409) {
+          document.querySelector("#email").setAttribute("aria-invalid", "true");
+        }
+        cadastroMensagem.textContent = result.message || "Não foi possível realizar o cadastro.";
+        return;
+      }
+
+      cadastroMensagem.textContent = "Cadastro realizado com sucesso.";
+      cadastroMensagem.classList.add("is-success");
+      cadastroForm.reset();
+
+      window.setTimeout(() => {
+        window.location.href = "login.html";
+      }, 700);
+    } catch (error) {
+      console.error("Erro ao comunicar com a API de cadastro:", error);
+      cadastroMensagem.textContent = "Não foi possível conectar ao servidor. Verifique se a API está em execução.";
+    } finally {
+      if (submitButton) submitButton.disabled = false;
     }
-    const emailJaCadastrado = usuarios.some((usuario) => usuario.email === email);
-
-    if (emailJaCadastrado) {
-      document.querySelector("#email").setAttribute("aria-invalid", "true");
-      cadastroMensagem.textContent = "E-mail já cadastrado.";
-      return;
-    }
-
-    usuarios.push({ nome, email, senha });
-    localStorage.setItem("queroestudar.users", JSON.stringify(usuarios));
-
-    cadastroMensagem.textContent = "Cadastro realizado com sucesso.";
-    cadastroMensagem.classList.add("is-success");
-    cadastroForm.reset();
-
-    window.setTimeout(() => {
-      window.location.href = "login.html";
-    }, 700);
   });
 
   campos.forEach((campo) => {

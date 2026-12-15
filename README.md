@@ -13,7 +13,7 @@ O projeto usa tema escuro, identidade visual em tons de laranja e uma interface 
 - Links de navegação entre entrada e cadastro.
 - Sair pela página de configurações.
 
-As telas de cadastro e login ainda usam `localStorage`; a API PostgreSQL já está preparada, mas o front-end ainda precisa ser conectado a esses endpoints.
+As telas de cadastro e login usam a API PostgreSQL (`/api/auth/cadastro` e `/api/auth/login`). O token de login fica na `sessionStorage` durante a sessão do navegador.
 
 ### Início
 
@@ -106,7 +106,7 @@ O editor funciona como um bloco de notas de celular: a mesma página aceita text
 
 ## Armazenamento local
 
-As páginas de calendário, horários, anotações e preferências ainda persistem no navegador. O cadastro e login também continuam usando armazenamento local até a integração do front-end com a API. As principais chaves são:
+As páginas de calendário, horários, anotações, materiais e preferências ainda persistem no navegador. Cadastro e autenticação são enviados à API e gravados no PostgreSQL. As principais chaves locais são:
 
 | Chave | Conteúdo |
 | --- | --- |
@@ -121,13 +121,11 @@ As páginas de calendário, horários, anotações e preferências ainda persist
 | `queroestudar.schedule-visible-days` | Dias visíveis na grade semanal |
 | `queroestudar.sidebar-collapsed` | Estado recolhido do menu lateral |
 | `queroestudar.read-notifications` | IDs das notificações já lidas |
-| `queroestudar.users` | Usuários cadastrados pela tela de cadastro |
-| `queroestudar.logged-user` | Sessão ativa ou sessão lembrada |
 | `queroestudar.remembered-email` | E-mail lembrado pelo login |
 
-Os dados permanecem no navegador que criou a informação e não são sincronizados entre dispositivos. Limpar os dados de armazenamento do site remove os registros.
+O token e os dados públicos do usuário autenticado ficam na `sessionStorage` (`queroestudar.token` e `queroestudar.logged-user`). O e-mail lembrado fica na `localStorage`. Os dados dos módulos ainda locais permanecem no navegador que os criou e não são sincronizados entre dispositivos.
 
-O esquema PostgreSQL está em `banco.sql`. A API de autenticação consulta esse banco; os demais módulos do front-end ainda não foram migrados para persistência remota.
+O esquema PostgreSQL está em `banco.sql`. A API de autenticação consulta esse banco; calendário, horários, notas e materiais ainda não foram migrados para persistência remota.
 
 ## Tecnologias
 
@@ -214,7 +212,7 @@ Para uma experiência semelhante a um servidor web, abra a pasta do projeto com 
 
 5. Verifique a conexão em `http://localhost:3000/api/health`.
 
-As rotas de cadastro e login da API ficam em `/api/auth/cadastro` e `/api/auth/login`. As telas ainda precisam ser alteradas para chamar essas rotas; atualmente continuam usando armazenamento local.
+As rotas de cadastro e login da API ficam em `/api/auth/cadastro` e `/api/auth/login`; a conexão pode ser conferida em `/api/health`. As telas de cadastro e login chamam essas rotas. Os módulos acadêmicos ainda usam armazenamento local.
 
 ## Navegação
 
