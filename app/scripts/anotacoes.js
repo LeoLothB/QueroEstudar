@@ -279,7 +279,7 @@
   function persistNotes(nextNotes) {
     notes = nextNotes;
     if (window.QueroEstudarApi) {
-      window.QueroEstudarApi.syncAcademic({ anotacoes: nextNotes, disciplinas: disciplines })
+      window.QueroEstudarApi.syncAcademic({ anotacoes: nextNotes })
         .then(() => {
           statusMessage.hidden = true;
           statusMessage.textContent = "";

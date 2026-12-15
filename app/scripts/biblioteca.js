@@ -135,12 +135,7 @@
   async function getMaterials() {
     if (window.QueroEstudarApi) {
       const rows = await window.QueroEstudarApi.get("/api/materiais");
-      return rows.map((item) => {
-        const dataUrl = item.storage_key || "";
-        const blob = dataUrl.startsWith("data:")
-          ? dataURLtoBlob(dataUrl)
-          : null;
-        return {
+      return rows.map((item) => ({
           id: item.id,
           title: item.title,
           name: item.original_name,
@@ -148,9 +143,8 @@
           size: Number(item.file_size),
           disciplineId: item.discipline_id,
           addedAt: item.added_at,
-          blob
-        };
-      });
+          blob: null
+        }));
     }
     const database = await openDatabase();
     return new Promise((resolve, reject) => {
@@ -162,28 +156,9 @@
     });
   }
 
-  function dataURLtoBlob(dataUrl) {
-    const parts = dataUrl.split(",");
-    const mimeMatch = parts[0].match(/:(.*?);/);
-    const binary = atob(parts[1]);
-    const bytes = new Uint8Array(binary.length);
-    for (let index = 0; index < binary.length; index += 1) {
-      bytes[index] = binary.charCodeAt(index);
-    }
-    return new Blob([bytes], { type: mimeMatch ? mimeMatch[1] : "application/octet-stream" });
-  }
-
   async function saveMaterial(material) {
     if (window.QueroEstudarApi) {
-      const base64 = await blobToDataUrl(material.blob);
-      return window.QueroEstudarApi.post("/api/materiais", {
-        title: material.title,
-        originalName: material.name,
-        mimeType: material.type,
-        fileSize: material.size,
-        disciplineId: material.disciplineId,
-        storageKey: base64
-      });
+      return window.QueroEstudarApi.uploadMaterial(material, material.blob);
     }
     const database = await openDatabase();
     return new Promise((resolve, reject) => {
@@ -192,15 +167,6 @@
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error || new Error("Não foi possível salvar o arquivo."));
       transaction.onabort = () => reject(transaction.error || new Error("O armazenamento recusou o arquivo."));
-    });
-  }
-
-  function blobToDataUrl(blob) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => reject(reader.error || new Error("Não foi possível codificar o arquivo."));
-      reader.readAsDataURL(blob);
     });
   }
 
@@ -736,6 +702,14 @@
     const material = materials.find((item) => item.id === materialId);
     if (!material) {
       return;
+    }
+    if (!material.blob && window.QueroEstudarApi) {
+      try {
+        material.blob = await window.QueroEstudarApi.downloadMaterial(material.id);
+      } catch (error) {
+        setStatus(error.message || "Não foi possível baixar o arquivo.");
+        return;
+      }
     }
     materialTitle.textContent = material.title;
     const discipline = disciplines.find((item) => item.id === material.disciplineId);

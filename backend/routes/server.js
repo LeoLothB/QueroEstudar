@@ -5,8 +5,6 @@ const cors = require("cors");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 
-require("dotenv").config({ path: path.resolve(__dirname, ".env") });
-
 const database = require("./db");
 const app = express();
 
@@ -430,27 +428,67 @@ app.get("/api/materiais", requireAuth, async (request, response) => {
   response.json(result.rows);
 });
 
-app.post("/api/materiais", requireAuth, async (request, response) => {
-  const material = request.body || {};
-  if (!material.title || !material.originalName || !material.mimeType || !material.storageKey) {
+app.get("/api/materiais/:id/arquivo", requireAuth, async (request, response) => {
+  const result = await database.query(
+    `SELECT m.original_name, m.mime_type, f.content
+     FROM study_materials m
+     JOIN study_material_files f ON f.material_id=m.id
+     WHERE m.id=$1 AND m.user_id=$2`,
+    [request.params.id, request.userId]
+  );
+  if (result.rowCount === 0 || !result.rows[0].content) {
+    return response.status(404).json({ message: "Arquivo não encontrado." });
+  }
+  response.type(result.rows[0].mime_type);
+  response.set("Content-Disposition", `inline; filename*=UTF-8''${encodeURIComponent(result.rows[0].original_name)}`);
+  response.send(result.rows[0].content);
+});
+
+app.post("/api/materiais", requireAuth, express.raw({ type: "application/octet-stream", limit: "20mb" }), async (request, response) => {
+  const decodeHeader = (value) => {
+    try { return decodeURIComponent(value || ""); } catch { return ""; }
+  };
+  const title = decodeHeader(request.get("X-Material-Title"));
+  const originalName = decodeHeader(request.get("X-Material-Name"));
+  const mimeType = request.get("X-Material-Type") || "application/octet-stream";
+  const disciplineId = request.get("X-Material-Discipline") || null;
+  const content = request.body;
+  if (!title || !originalName || !Buffer.isBuffer(content) || content.length === 0) {
     return response.status(400).json({ message: "Dados do material incompletos." });
   }
-  const extension = material.originalName.split(".").pop().toLowerCase();
+  const extension = originalName.split(".").pop().toLowerCase();
   if (!["pdf", "ppt", "pptx"].includes(extension)) {
     return response.status(400).json({ message: "Formato de arquivo não suportado." });
   }
-  const result = await database.query(
-    `INSERT INTO study_materials
-     (id, user_id, discipline_id, title, original_name, mime_type, file_extension,
-      file_size, storage_key)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-     RETURNING id, discipline_id, title, original_name, mime_type, file_extension,
-               file_size, storage_key, added_at, updated_at`,
-    [crypto.randomUUID(), request.userId, material.disciplineId || null, material.title,
-     material.originalName, material.mimeType, extension, material.fileSize || 1,
-     material.storageKey]
-  );
-  response.status(201).json(result.rows[0]);
+  if (content.length > 20 * 1024 * 1024) {
+    return response.status(413).json({ message: "O arquivo excede o limite de 20 MB." });
+  }
+  const id = crypto.randomUUID();
+  const client = await database.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      `INSERT INTO study_materials
+       (id, user_id, discipline_id, title, original_name, mime_type, file_extension,
+        file_size, storage_key, checksum_sha256)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+       RETURNING id, discipline_id, title, original_name, mime_type, file_extension,
+                 file_size, storage_key, added_at, updated_at`,
+      [id, request.userId, disciplineId, title, originalName, mimeType, extension,
+       content.length, `postgres/${id}`, crypto.createHash("sha256").update(content).digest("hex")]
+    );
+    await client.query(
+      "INSERT INTO study_material_files (material_id, content) VALUES ($1,$2)",
+      [id, content]
+    );
+    await client.query("COMMIT");
+    response.status(201).json(result.rows[0]);
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 });
 
 app.put("/api/materiais/:id", requireAuth, async (request, response) => {
@@ -502,11 +540,13 @@ app.post("/api/sync/academico", requireAuth, async (request, response) => {
     await client.query("BEGIN");
 
     if (Array.isArray(payload.disciplinas)) {
-      await client.query("DELETE FROM disciplines WHERE user_id=$1", [request.userId]);
       for (const item of payload.disciplinas) {
         await client.query(
           `INSERT INTO disciplines (id,user_id,name,professor,location,color)
-           VALUES ($1,$2,$3,$4,$5,$6)`,
+           VALUES ($1,$2,$3,$4,$5,$6)
+           ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, professor=EXCLUDED.professor,
+             location=EXCLUDED.location, color=EXCLUDED.color
+           WHERE disciplines.user_id=EXCLUDED.user_id`,
           [item.id || crypto.randomUUID(), request.userId, item.name, item.professor || "",
            item.location || "", item.color || "#E8A45B"]
         );
@@ -523,13 +563,20 @@ app.post("/api/sync/academico", requireAuth, async (request, response) => {
            item.day, item.start, item.end]
         );
       }
+      if (Array.isArray(payload.disciplinas)) {
+        const disciplineIds = payload.disciplinas.map((item) => item.id);
+        await client.query(
+          "DELETE FROM disciplines WHERE user_id=$1 AND NOT (id = ANY($2::uuid[]))",
+          [request.userId, disciplineIds]
+        );
+      }
     }
 
     if (Array.isArray(payload.categorias)) {
-      await client.query("DELETE FROM event_categories WHERE user_id=$1", [request.userId]);
       for (const [order, item] of payload.categorias.entries()) {
         await client.query(
-          `INSERT INTO event_categories (id,user_id,name,display_order) VALUES ($1,$2,$3,$4)`,
+          `INSERT INTO event_categories (id,user_id,name,display_order) VALUES ($1,$2,$3,$4)
+           ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name, display_order=EXCLUDED.display_order`,
           [item.id || crypto.randomUUID(), request.userId, item.name, order]
         );
       }
@@ -556,19 +603,35 @@ app.post("/api/sync/academico", requireAuth, async (request, response) => {
       }
     }
 
+    if (Array.isArray(payload.categorias) && Array.isArray(payload.eventos)) {
+      await client.query(
+        "DELETE FROM event_categories WHERE user_id=$1 AND NOT (id = ANY($2::uuid[]))",
+        [request.userId, payload.categorias.map((item) => item.id)]
+      );
+    }
+
     if (Array.isArray(payload.anotacoes)) {
-      await client.query("DELETE FROM notes WHERE user_id=$1", [request.userId]);
       for (const item of payload.anotacoes) {
         await client.query(
           `INSERT INTO notes (id,user_id,discipline_id,title,content,strokes,font,font_size,line_spacing,
                               is_favorite,is_archived,created_at,updated_at)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+           ON CONFLICT (id) DO UPDATE SET discipline_id=EXCLUDED.discipline_id,
+             title=EXCLUDED.title, content=EXCLUDED.content, strokes=EXCLUDED.strokes,
+             font=EXCLUDED.font, font_size=EXCLUDED.font_size, line_spacing=EXCLUDED.line_spacing,
+             is_favorite=EXCLUDED.is_favorite, is_archived=EXCLUDED.is_archived,
+             updated_at=EXCLUDED.updated_at
+           WHERE notes.user_id=EXCLUDED.user_id`,
           [item.id || crypto.randomUUID(), request.userId, item.disciplineId || null,
            item.title, item.content, item.strokes ? JSON.stringify(item.strokes) : null,
            item.format?.font || "sans", item.format?.size || 16, item.format?.spacing || 1.7,
            Boolean(item.favorite), Boolean(item.archived), item.createdAt || new Date(), item.updatedAt || new Date()] 
         );
       }
+      await client.query(
+        "DELETE FROM notes WHERE user_id=$1 AND NOT (id = ANY($2::uuid[]))",
+        [request.userId, payload.anotacoes.map((item) => item.id)]
+      );
     }
 
     await client.query("COMMIT");
@@ -603,6 +666,12 @@ app.get("/api/sync/academico", requireAuth, async (request, response) => {
 
 async function startServer() {
   await database.query("SELECT 1");
+  await database.query(`
+    CREATE TABLE IF NOT EXISTS study_material_files (
+      material_id UUID PRIMARY KEY REFERENCES study_materials (id) ON DELETE CASCADE,
+      content BYTEA NOT NULL
+    )
+  `);
   const port = Number(process.env.PORT || 3000);
 
   app.listen(port, () => {

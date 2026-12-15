@@ -61,6 +61,16 @@
   let draggedCategoryId = null;
   let categoryDragPointerId = null;
 
+  function createId() {
+    if (window.crypto && typeof window.crypto.randomUUID === "function") {
+      return window.crypto.randomUUID();
+    }
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (character) => {
+      const value = Math.floor(Math.random() * 16);
+      return (character === "x" ? value : (value & 3) | 8).toString(16);
+    });
+  }
+
   async function hydrateAcademicCalendar() {
     if (!window.QueroEstudarApi) return;
     try {
@@ -469,7 +479,7 @@
     }
 
     const category = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      id: createId(),
       name
     };
     categories.push(category);
@@ -1239,7 +1249,7 @@
       };
     } else {
       events.push({
-        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        id: createId(),
         date: selectedDate,
         title,
         time: eventTimeInput.value,

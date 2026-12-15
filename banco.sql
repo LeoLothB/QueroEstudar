@@ -214,6 +214,11 @@ CREATE TABLE IF NOT EXISTS study_materials (
   UNIQUE (user_id, checksum_sha256)
 );
 
+CREATE TABLE IF NOT EXISTS study_material_files (
+  material_id UUID PRIMARY KEY REFERENCES study_materials (id) ON DELETE CASCADE,
+  content BYTEA NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_materials_user_added
   ON study_materials (user_id, added_at);
 CREATE INDEX IF NOT EXISTS idx_materials_user_discipline
